@@ -24,7 +24,9 @@ import {
   AlertCircle,
   RotateCcw,
   Lock,
-  Check
+  Check,
+  XCircle,
+  Info
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
@@ -39,14 +41,14 @@ const mockLesson = {
   instructions: "1. Define a Server Action for data mutations in actions.ts.\n2. Use useOptimistic hook in your client component to provide instant feedback.\n3. Integrate revalidatePath to keep data fresh across all clients.\n4. Handle loading states with React Suspense.\n5. Implement error boundaries for robust action failure handling.",
   quizPools: [
     {
-      id: "pool-alpha",
+      id: "Alpha Pool",
       questions: [
         { id: "q1", text: "What is the primary benefit of Server Actions?", options: ["Client-only execution", "Zero-JS Form handling", "Faster CSS parsing", "Automatic image compression"], answer: 1 },
         { id: "q2", text: "Which hook provides Optimistic UI updates?", options: ["useEffect", "useMemo", "useOptimistic", "useLayoutEffect"], answer: 2 }
       ]
     },
     {
-      id: "pool-beta",
+      id: "Beta Pool",
       questions: [
         { id: "q3", text: "Next.js 15 leverages which feature for caching?", options: ["Manual Redis configuration", "Dynamic IO", "No internal caching", "Browser LocalStorage"], answer: 1 },
         { id: "q4", text: "React Suspense is primarily used for what in this context?", options: ["CSS Styling", "Managing Data Loading states", "Client-side Routing", "Compiling TypeScript"], answer: 1 }
@@ -63,7 +65,12 @@ export default function LessonViewer() {
   
   // Quiz State
   const [currentPoolIndex, setCurrentPoolIndex] = React.useState(0)
-  const [quizResult, setQuizResult] = React.useState<{ passed: boolean, score: number, total: number } | null>(null)
+  const [quizResult, setQuizResult] = React.useState<{ 
+    passed: boolean, 
+    score: number, 
+    total: number,
+    feedback: { qId: string, qText: string, userAns: number, correctAns: number, isCorrect: boolean }[]
+  } | null>(null)
   const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, number>>({})
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState("instructions")
@@ -77,6 +84,7 @@ export default function LessonViewer() {
 
   const isChecklistComplete = checklist.every(item => item.completed)
   const currentPool = mockLesson.quizPools[currentPoolIndex % mockLesson.quizPools.length]
+  const poolsRemaining = mockLesson.quizPools.length - (currentPoolIndex + 1)
 
   React.useEffect(() => {
     setMounted(true)
@@ -109,23 +117,31 @@ export default function LessonViewer() {
     setIsSubmitting(true)
     setTimeout(() => {
       let correctCount = 0
-      currentPool.questions.forEach(q => {
-        if (selectedAnswers[q.id] === q.answer) correctCount++
+      const feedback = currentPool.questions.map(q => {
+        const isCorrect = selectedAnswers[q.id] === q.answer
+        if (isCorrect) correctCount++
+        return {
+          qId: q.id,
+          qText: q.text,
+          userAns: selectedAnswers[q.id],
+          correctAns: q.answer,
+          isCorrect
+        }
       })
       
       const total = currentPool.questions.length
       const passed = correctCount === total
       
-      setQuizResult({ passed, score: correctCount, total })
+      setQuizResult({ passed, score: correctCount, total, feedback })
       setIsSubmitting(false)
       
       if (passed) {
         setIsCompleted(true)
-        toast({ title: "Module Passed!", description: "You have successfully verified your knowledge." })
+        toast({ title: "Module Passed!", description: "Knowledge verified with 100% accuracy." })
       } else {
         toast({ 
           title: "Assessment Failed", 
-          description: "A perfect score is required. Loading a new question set...",
+          description: poolsRemaining > 0 ? `Attempts left: ${poolsRemaining}` : "Final attempt failed.",
           variant: "destructive"
         })
       }
@@ -145,13 +161,13 @@ export default function LessonViewer() {
     setSelectedAnswers({})
     setActiveTab("instructions")
     setTimeLeft(mockLesson.duration * 60)
+    setCurrentPoolIndex(0)
   }
 
   if (!mounted) return null
 
   return (
     <div className="flex flex-col h-[calc(100svh-4rem)] lg:h-[calc(100vh-4rem)] overflow-hidden animate-in fade-in duration-500">
-      {/* START OVERLAY */}
       {!isStarted && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-xl p-4">
           <Card className="max-w-md w-full border-none shadow-2xl rounded-3xl overflow-hidden">
@@ -162,7 +178,7 @@ export default function LessonViewer() {
             </CardHeader>
             <CardContent className="p-10 text-center space-y-6">
               <p className="text-muted-foreground leading-relaxed">
-                You must complete all laboratory tasks before taking the knowledge assessment. A 100% score is required to unlock the next session.
+                Complete laboratory tasks to unlock the quiz. A perfect score is required to unlock the next session. You have {mockLesson.quizPools.length} attempts with unique question sets.
               </p>
               <Button onClick={handleStart} className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20">
                 <Play className="h-5 w-5 mr-2 fill-current" /> Initialize Environment
@@ -172,7 +188,6 @@ export default function LessonViewer() {
         </div>
       )}
 
-      {/* TOP STATUS BAR */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b shrink-0 gap-4 z-10">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" asChild className="rounded-full h-10 w-10">
@@ -205,10 +220,8 @@ export default function LessonViewer() {
         </div>
       </header>
 
-      {/* INDEPENDENT SCROLLING PANELS */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* LEFT PANEL: CONTENT & QUIZ */}
-        <div className="flex-1 flex flex-col border-r bg-white min-h-0">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col border-r bg-white min-h-0 relative">
           <Tabs value={activeTab} onValueChange={(val) => {
             if (val === "quiz" && !isChecklistComplete) {
               toast({ title: "Tasks Remaining", description: "Finish all checklist items to unlock the quiz.", variant: "destructive" })
@@ -216,7 +229,7 @@ export default function LessonViewer() {
             }
             setActiveTab(val)
           }} className="flex-1 flex flex-col min-h-0">
-            <div className="px-6 pt-6 shrink-0">
+            <div className="px-6 pt-6 shrink-0 bg-white z-10">
               <TabsList className="bg-slate-100 p-1 rounded-xl h-12 w-full sm:w-auto">
                 <TabsTrigger value="instructions" className="flex-1 sm:flex-none rounded-lg px-8 text-sm">Study Material</TabsTrigger>
                 <TabsTrigger 
@@ -270,18 +283,23 @@ export default function LessonViewer() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="quiz" className="p-6 sm:p-8 mt-0">
+              <TabsContent value="quiz" className="p-6 sm:p-8 mt-0 pb-20">
                 {!quizResult ? (
-                  <div className="space-y-8 animate-in slide-in-from-right duration-300 pb-20">
-                    <div className="flex items-center gap-3">
-                      <HelpCircle className="h-8 w-8 text-primary" />
-                      <div>
-                        <h3 className="text-xl font-headline font-bold">Knowledge Check: {currentPool.id}</h3>
-                        <p className="text-sm text-muted-foreground">Select the correct option for each question.</p>
+                  <div className="space-y-8 animate-in slide-in-from-right duration-300">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <HelpCircle className="h-8 w-8 text-primary" />
+                        <div>
+                          <h3 className="text-xl font-headline font-bold">{currentPool.id}</h3>
+                          <p className="text-sm text-muted-foreground">Select the correct option for each question.</p>
+                        </div>
                       </div>
+                      <Badge variant="outline" className="h-10 px-4 rounded-xl border-primary/20 text-primary font-bold">
+                        {mockLesson.quizPools.length - currentPoolIndex} Attempts Left
+                      </Badge>
                     </div>
                     {currentPool.questions.map((q, idx) => (
-                      <div key={q.id} className="space-y-4 p-6 bg-slate-50 rounded-2xl">
+                      <div key={q.id} className="space-y-4 p-6 bg-slate-50 rounded-2xl border">
                         <p className="font-bold text-base sm:text-lg">{idx + 1}. {q.text}</p>
                         <RadioGroup 
                           onValueChange={(val) => setSelectedAnswers({ ...selectedAnswers, [q.id]: parseInt(val) })}
@@ -318,20 +336,61 @@ export default function LessonViewer() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 sm:p-12 space-y-8 animate-in shake duration-500">
-                    <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
-                      <AlertCircle className="h-10 w-10" />
+                  <div className="space-y-8 animate-in shake duration-500">
+                    <div className="flex flex-col items-center text-center p-6 bg-destructive/5 rounded-3xl border border-destructive/20 gap-4">
+                      <XCircle className="h-12 w-12 text-destructive" />
+                      <div>
+                        <h3 className="text-xl sm:text-2xl font-headline font-bold text-destructive">Review Required</h3>
+                        <p className="text-sm text-muted-foreground mt-1">Score: {quizResult.score}/{quizResult.total}. 100% accuracy is required.</p>
+                      </div>
                     </div>
-                    <div className="space-y-3">
-                      <h3 className="text-xl sm:text-2xl font-headline font-bold">Review Required</h3>
-                      <p className="text-muted-foreground max-w-sm mx-auto">Score: {quizResult.score}/{quizResult.total}. 100% accuracy is required. Loading a new question set...</p>
+
+                    <div className="space-y-4">
+                      <h4 className="font-bold flex items-center gap-2"><Info className="h-4 w-4" /> Question Review</h4>
+                      {quizResult.feedback.map((item, idx) => (
+                        <div key={item.qId} className={cn(
+                          "p-5 rounded-2xl border flex flex-col gap-3",
+                          item.isCorrect ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
+                        )}>
+                          <p className="text-sm font-bold">{idx + 1}. {item.qText}</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                            <div className="space-y-1">
+                              <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Your Answer</p>
+                              <p className={cn("font-medium", item.isCorrect ? "text-green-700" : "text-red-700")}>
+                                {mockLesson.quizPools[currentPoolIndex].questions.find(q => q.id === item.qId)?.options[item.userAns]}
+                              </p>
+                            </div>
+                            {!item.isCorrect && (
+                              <div className="space-y-1">
+                                <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Correct Answer</p>
+                                <p className="font-medium text-green-700">
+                                  {mockLesson.quizPools[currentPoolIndex].questions.find(q => q.id === item.qId)?.options[item.correctAns]}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex flex-col w-full max-w-sm gap-3 mx-auto">
-                      <Button onClick={handleRetryWithNewPool} className="h-14 rounded-2xl font-bold text-lg gap-2">
-                        <RotateCcw className="h-5 w-5" /> Retake Different Set
-                      </Button>
-                      <Button variant="ghost" onClick={handleFullReset} className="text-muted-foreground">
-                        Reset Module Session
+
+                    <div className="flex flex-col w-full gap-3">
+                      {poolsRemaining > 0 ? (
+                        <Button onClick={handleRetryWithNewPool} className="h-14 rounded-2xl font-bold text-lg gap-2">
+                          <RotateCcw className="h-5 w-5" /> Retake with New Pool ({poolsRemaining} left)
+                        </Button>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="p-4 bg-orange-50 border border-orange-200 rounded-xl flex gap-3 items-center">
+                            <AlertCircle className="h-5 w-5 text-orange-600 shrink-0" />
+                            <p className="text-xs text-orange-800">You have exhausted all quiz pools. You must reset the module session to try again.</p>
+                          </div>
+                          <Button onClick={handleFullReset} variant="destructive" className="w-full h-14 rounded-2xl font-bold text-lg">
+                            Reset Module Session
+                          </Button>
+                        </div>
+                      )}
+                      <Button variant="ghost" onClick={() => setActiveTab("instructions")} className="text-muted-foreground">
+                        Review Material Again
                       </Button>
                     </div>
                   </div>
@@ -341,8 +400,7 @@ export default function LessonViewer() {
           </Tabs>
         </div>
 
-        {/* RIGHT PANEL: INTERACTIVE SANDBOX */}
-        <div className="flex-1 flex flex-col bg-[#1e1e1e] min-h-0">
+        <div className="flex-1 flex flex-col bg-[#1e1e1e] min-h-0 relative">
           <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5 shrink-0">
             <div className="flex gap-2">
               <div className="h-3 w-3 rounded-full bg-red-500/30" />
@@ -359,7 +417,6 @@ export default function LessonViewer() {
               defaultValue={`// Write your interactive dashboard logic here\nexport async function trackImpact(data: any) {\n  'use server';\n  console.log('System initialized...');\n  // TODO: Implement real-time validation\n}`}
             />
 
-            {/* CONSOLE AREA */}
             <div className="h-40 sm:h-48 bg-black/50 border-t border-white/5 p-6 font-code text-[10px] sm:text-xs text-white/50 overflow-y-auto shrink-0 custom-scrollbar-dark">
               <div className="flex items-center gap-2 text-primary font-bold mb-4 uppercase tracking-widest text-[9px] sm:text-[10px]">
                 <Terminal className="h-3 w-3 sm:h-4 sm:w-4" /> Runtime Console

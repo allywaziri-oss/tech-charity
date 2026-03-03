@@ -86,7 +86,7 @@ export default function CourseModuleEditor() {
       quizzes: [
         { 
           id: 'z1', 
-          title: 'Basic Check',
+          title: 'Initial Quiz',
           questions: [
             { id: 'q1', text: 'What is the goal of this course?', options: ['Learn Tech', 'Save World', 'Both', 'Neither'], correctAnswer: 2 }
           ]

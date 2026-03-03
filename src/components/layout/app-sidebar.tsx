@@ -11,9 +11,7 @@ import {
   Settings,
   ShieldCheck,
   Video,
-  Trophy,
   Award,
-  ChevronRight,
   Zap,
   ClipboardList,
   Users
@@ -52,7 +50,7 @@ export function AppSidebar() {
   const pathname = usePathname()
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-border/50">
+    <Sidebar collapsible="icon" className="border-r border-border/50 bg-sidebar">
       <SidebarHeader className="h-16 flex items-center px-4 overflow-hidden">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-headline font-bold text-2xl shrink-0 shadow-lg shadow-primary/20">
@@ -63,16 +61,29 @@ export function AppSidebar() {
           </span>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      
+      <SidebarContent className="px-2">
         <SidebarGroup>
-          <SidebarGroupLabel className="font-headline text-xs uppercase tracking-widest px-4 py-2 group-data-[collapsible=icon]:hidden">Learning Hub</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-headline text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground/60 px-4 py-4 group-data-[collapsible=icon]:hidden">
+            Learning Hub
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {studentNav.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={pathname === item.url} tooltip={item.title}>
-                    <Link href={item.url} className="flex items-center gap-3 px-4 py-3 transition-colors">
-                      <item.icon className={cn("h-5 w-5 shrink-0", pathname === item.url ? "text-primary" : "text-muted-foreground")} />
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={pathname === item.url} 
+                    tooltip={item.title}
+                    className={cn(
+                      "rounded-xl h-11 px-4 transition-all duration-200",
+                      pathname === item.url 
+                        ? "bg-primary/10 text-primary hover:bg-primary/15" 
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    )}
+                  >
+                    <Link href={item.url} className="flex items-center gap-3">
+                      <item.icon className={cn("h-5 w-5 shrink-0 transition-colors", pathname === item.url ? "text-primary" : "text-muted-foreground")} />
                       <span className="font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -83,14 +94,26 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="font-headline text-xs uppercase tracking-widest px-4 py-2 group-data-[collapsible=icon]:hidden">Admin Suite</SidebarGroupLabel>
+          <SidebarGroupLabel className="font-headline text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground/60 px-4 py-4 group-data-[collapsible=icon]:hidden">
+            Admin Suite
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {adminNav.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={pathname.startsWith(item.url)} tooltip={item.title}>
-                    <Link href={item.url} className="flex items-center gap-3 px-4 py-3 transition-colors">
-                      <item.icon className={cn("h-5 w-5 shrink-0", pathname.startsWith(item.url) ? "text-primary" : "text-muted-foreground")} />
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={pathname.startsWith(item.url)} 
+                    tooltip={item.title}
+                    className={cn(
+                      "rounded-xl h-11 px-4 transition-all duration-200",
+                      pathname.startsWith(item.url) 
+                        ? "bg-primary/10 text-primary hover:bg-primary/15" 
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    )}
+                  >
+                    <Link href={item.url} className="flex items-center gap-3">
+                      <item.icon className={cn("h-5 w-5 shrink-0 transition-colors", pathname.startsWith(item.url) ? "text-primary" : "text-muted-foreground")} />
                       <span className="font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -100,17 +123,18 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
       <SidebarFooter className="p-4 group-data-[collapsible=icon]:hidden">
-        <div className="bg-primary/5 rounded-2xl p-5 border border-primary/10 relative overflow-hidden">
-          <p className="text-[10px] font-bold text-primary uppercase tracking-widest mb-2 flex items-center gap-2">
+        <div className="bg-primary/[0.03] rounded-2xl p-5 border border-primary/5 relative overflow-hidden">
+          <p className="text-[10px] font-bold text-primary uppercase tracking-widest mb-3 flex items-center gap-2">
             <Zap className="h-3 w-3" /> Learning Goal
           </p>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-bold">12 / 20 hrs</span>
+            <span className="text-sm font-bold text-foreground">12 / 20 hrs</span>
             <span className="text-[10px] font-bold text-muted-foreground">60%</span>
           </div>
-          <div className="h-1.5 w-full bg-primary/10 rounded-full overflow-hidden">
-            <div className="h-full bg-primary" style={{ width: '60%' }} />
+          <div className="h-2 w-full bg-primary/10 rounded-full overflow-hidden">
+            <div className="h-full bg-primary rounded-full" style={{ width: '60%' }} />
           </div>
         </div>
       </SidebarFooter>

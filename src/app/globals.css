@@ -5,7 +5,7 @@
 
 @layer base {
   :root {
-    --background: 240 30% 97%;
+    --background: 240 30% 98%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
@@ -24,7 +24,17 @@
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
     --ring: 85 80% 42%;
-    --radius: 0.75rem;
+    --radius: 1rem;
+
+    /* Sidebar Variables */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 85 80% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 85 80% 96%;
+    --sidebar-accent-foreground: 85 80% 35%;
+    --sidebar-border: 240 5.9% 90%;
+    --sidebar-ring: 85 80% 42%;
   }
 }
 

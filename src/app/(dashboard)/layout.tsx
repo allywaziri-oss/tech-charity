@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -15,6 +14,7 @@ import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login"
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isLessonView = pathname.includes("/lessons/")
+  const isLiveView = pathname.startsWith("/live")
   const [mounted, setMounted] = React.useState(false)
   const { user, isUserLoading } = useUser()
   const auth = useAuth()
@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setMounted(true)
   }, [])
 
-  // Ensure user is signed in (at least anonymously) to satisfy Firestore security rules
+  // Global background auth check for first-time visitors
   React.useEffect(() => {
     if (!isUserLoading && !user && auth) {
       initiateAnonymousSignIn(auth)
@@ -37,7 +37,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <SidebarProvider defaultOpen={!isLessonView}>
+    <SidebarProvider defaultOpen={!isLessonView && !isLiveView}>
       <div className="flex min-h-screen w-full bg-background overflow-hidden relative">
         <AppSidebar />
         <SidebarInset className="flex flex-col flex-1 overflow-hidden">
@@ -50,14 +50,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </SidebarInset>
 
         {/* Global Floating Go Live Button */}
-        {!pathname.startsWith("/live") && !isLessonView && (
+        {!isLiveView && !isLessonView && (
           <Button 
             asChild
-            className="fixed bottom-6 right-6 h-14 w-14 sm:h-16 sm:w-auto sm:px-6 rounded-full shadow-2xl shadow-primary/40 z-50 group hover:scale-105 transition-transform"
+            className="fixed bottom-6 right-6 h-14 w-14 sm:h-16 sm:w-auto sm:px-6 rounded-full shadow-2xl shadow-primary/40 z-[99] group hover:scale-105 transition-all"
           >
             <Link href="/live">
               <Radio className="h-6 w-6 sm:mr-2 animate-pulse" />
-              <span className="hidden sm:inline font-bold">Go Live</span>
+              <span className="hidden sm:inline font-bold uppercase tracking-widest text-xs">Watch Party</span>
             </Link>
           </Button>
         )}

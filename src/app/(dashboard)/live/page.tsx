@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from "react"
@@ -140,21 +141,24 @@ export default function RealTimeLivePage() {
   })
 
   // Firestore Data: Active Session
-  const sessionDocRef = useMemoFirebase(() => activeSessionId ? doc(db, "live_sessions", activeSessionId) : null, [db, activeSessionId])
+  const sessionDocRef = useMemoFirebase(() => (activeSessionId && user) ? doc(db, "live_sessions", activeSessionId) : null, [db, activeSessionId, user])
   const { data: sessionData, isLoading: isSessionLoading } = useDoc<LiveSession>(sessionDocRef)
 
   // Firestore Data: Messages
-  const messagesQuery = useMemoFirebase(() => activeSessionId ? query(
+  const messagesQuery = useMemoFirebase(() => (activeSessionId && user) ? query(
     collection(db, "live_sessions", activeSessionId, "messages"),
     orderBy("timestamp", "asc")
-  ) : null, [db, activeSessionId])
+  ) : null, [db, activeSessionId, user])
   const { data: messages } = useCollection<Message>(messagesQuery)
 
   // Firestore Data: All Active Sessions (for participants to join)
-  const allSessionsQuery = useMemoFirebase(() => query(
-    collection(db, "live_sessions"),
-    where("status", "==", "live")
-  ), [db])
+  const allSessionsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, "live_sessions"),
+      where("status", "==", "live")
+    );
+  }, [db, user])
   const { data: availableSessions } = useCollection<LiveSession>(allSessionsQuery)
 
   const [newMessage, setNewMessage] = React.useState("")

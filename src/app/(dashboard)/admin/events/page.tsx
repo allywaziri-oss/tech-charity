@@ -70,11 +70,14 @@ export default function AdminEvents() {
     videoUrl: "",
   })
 
-  // Fetch real sessions from Firestore
-  const sessionsQuery = useMemoFirebase(() => query(
-    collection(db, "live_sessions"),
-    orderBy("playback.lastUpdated", "desc")
-  ), [db])
+  // Fetch real sessions from Firestore - Conditional on user availability
+  const sessionsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, "live_sessions"),
+      orderBy("playback.lastUpdated", "desc")
+    );
+  }, [db, user])
   const { data: sessions, isLoading } = useCollection(sessionsQuery)
 
   const handleCreateSession = async () => {
@@ -167,7 +170,7 @@ export default function AdminEvents() {
             </div>
 
             <TabsContent value="schedule" className="mt-0 space-y-6">
-              {isLoading ? (
+              {isLoading || !user ? (
                 <div className="py-20 flex flex-col items-center justify-center text-muted-foreground space-y-4">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   <p className="font-medium">Synchronizing broadcast data...</p>

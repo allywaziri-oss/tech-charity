@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -12,7 +13,8 @@ import {
   User, 
   BookOpen, 
   Check,
-  PlusCircle
+  PlusCircle,
+  Briefcase
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -28,6 +30,7 @@ const initialCourses = [
     lessons: 8,
     type: "Self-Paced",
     category: "Impact",
+    industry: "Non-Profit",
     enrolled: true,
     image: "https://picsum.photos/seed/charity/600/400"
   },
@@ -40,6 +43,7 @@ const initialCourses = [
     lessons: 15,
     type: "Scheduled",
     category: "Web Dev",
+    industry: "Technology",
     enrolled: false,
     image: "https://picsum.photos/seed/nextjs/600/400"
   },
@@ -52,32 +56,9 @@ const initialCourses = [
     lessons: 4,
     type: "Self-Paced",
     category: "AI",
+    industry: "Technology",
     enrolled: false,
     image: "https://picsum.photos/seed/ai/600/400"
-  },
-  {
-    id: "4",
-    title: "Fullstack Ruby on Rails",
-    description: "Build robust applications quickly with the most productive web framework.",
-    instructor: "Greg Thompson",
-    duration: "24 Hours",
-    lessons: 22,
-    type: "Scheduled",
-    category: "Backend",
-    enrolled: false,
-    image: "https://picsum.photos/seed/rails/600/400"
-  },
-  {
-    id: "5",
-    title: "Cloud Infrastructure for Non-Profits",
-    description: "Scale your impact with secure and affordable cloud architectures.",
-    instructor: "Michael Chen",
-    duration: "14 Hours",
-    lessons: 10,
-    type: "Self-Paced",
-    category: "Backend",
-    enrolled: false,
-    image: "https://picsum.photos/seed/cloud/600/400"
   }
 ]
 
@@ -87,7 +68,7 @@ export default function CourseCatalog() {
   const [searchQuery, setSearchQuery] = React.useState("")
 
   const filteredCourses = courses.filter(course => {
-    const matchesCategory = activeCategory === "All" || course.category === activeCategory
+    const matchesCategory = activeCategory === "All" || course.category === activeCategory || course.industry === activeCategory
     const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          course.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
@@ -125,7 +106,7 @@ export default function CourseCatalog() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {["All", "Web Dev", "AI", "Impact", "Backend", "Design"].map((cat) => (
+        {["All", "Web Dev", "AI", "Impact", "Technology", "Non-Profit"].map((cat) => (
           <Button 
             key={cat}
             variant={activeCategory === cat ? "default" : "secondary"}
@@ -147,12 +128,12 @@ export default function CourseCatalog() {
                 fill 
                 className="object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <div className="absolute top-3 left-3 flex gap-2">
+              <div className="absolute top-3 left-3 flex flex-col gap-1.5">
                 <Badge className="bg-white/90 text-foreground backdrop-blur-sm border-none shadow-sm">
                   {course.category}
                 </Badge>
-                <Badge variant={course.type === "Scheduled" ? "default" : "secondary"} className="shadow-sm">
-                  {course.type}
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
+                  <Briefcase className="h-3 w-3 mr-1" /> {course.industry}
                 </Badge>
               </div>
             </div>
@@ -172,9 +153,6 @@ export default function CourseCatalog() {
                 <div className="flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5" /> {course.duration}
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5" /> {course.lessons} Lessons
-                </div>
               </div>
             </CardContent>
             <CardFooter className="p-5 pt-0">
@@ -192,11 +170,6 @@ export default function CourseCatalog() {
             </CardFooter>
           </Card>
         ))}
-        {filteredCourses.length === 0 && (
-          <div className="col-span-full py-12 text-center">
-            <p className="text-muted-foreground">No courses found matching your criteria.</p>
-          </div>
-        )}
       </div>
     </div>
   )

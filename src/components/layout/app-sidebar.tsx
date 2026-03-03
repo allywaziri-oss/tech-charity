@@ -14,7 +14,8 @@ import {
   Trophy,
   Award,
   ChevronRight,
-  Zap
+  Zap,
+  ClipboardList
 } from "lucide-react"
 
 import {
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils"
 const studentNav = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Course Catalog", url: "/catalog", icon: BookOpen },
+  { title: "Academic Transcript", url: "/transcript", icon: ClipboardList },
   { title: "Live Events", url: "/live", icon: Video },
   { title: "My Certificates", url: "/certificates", icon: Award },
 ]

@@ -12,12 +12,10 @@ import {
   Clock, 
   User, 
   BookOpen, 
-  Video, 
-  Terminal, 
-  Calendar,
   Check
 } from "lucide-react"
 import Image from "next/image"
+import Link from "next/link"
 
 const courses = [
   {
@@ -71,7 +69,15 @@ const courses = [
 ]
 
 export default function CourseCatalog() {
-  const [filter, setFilter] = React.useState("All")
+  const [activeCategory, setActiveCategory] = React.useState("All")
+  const [searchQuery, setSearchQuery] = React.useState("")
+
+  const filteredCourses = courses.filter(course => {
+    const matchesCategory = activeCategory === "All" || course.category === activeCategory
+    const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                         course.description.toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesCategory && matchesSearch
+  })
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -83,7 +89,12 @@ export default function CourseCatalog() {
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative flex-1 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search courses..." className="pl-9 rounded-xl border-none shadow-sm bg-white" />
+            <Input 
+              placeholder="Search courses..." 
+              className="pl-9 rounded-xl border-none shadow-sm bg-white" 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
           <Button variant="outline" className="rounded-xl gap-2 bg-white border-none shadow-sm">
             <Filter className="h-4 w-4" /> Filters
@@ -95,8 +106,8 @@ export default function CourseCatalog() {
         {["All", "Web Dev", "AI", "Impact", "Backend", "Design"].map((cat) => (
           <Button 
             key={cat}
-            variant={filter === cat ? "default" : "secondary"}
-            onClick={() => setFilter(cat)}
+            variant={activeCategory === cat ? "default" : "secondary"}
+            onClick={() => setActiveCategory(cat)}
             className="rounded-full px-6 transition-all h-9 whitespace-nowrap"
           >
             {cat}
@@ -105,7 +116,7 @@ export default function CourseCatalog() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {courses.map((course) => (
+        {filteredCourses.map((course) => (
           <Card key={course.id} className="group border-none shadow-sm rounded-xl overflow-hidden bg-white hover:shadow-md transition-all duration-300">
             <div className="relative aspect-video overflow-hidden">
               <Image 
@@ -146,8 +157,10 @@ export default function CourseCatalog() {
             </CardContent>
             <CardFooter className="p-5 pt-0">
               {course.enrolled ? (
-                <Button variant="secondary" className="w-full rounded-xl gap-2 font-bold cursor-default opacity-80">
-                  <Check className="h-4 w-4 text-primary" /> Enrolled
+                <Button variant="secondary" className="w-full rounded-xl gap-2 font-bold" asChild>
+                  <Link href={`/courses/${course.id}/lessons/1`}>
+                    <Check className="h-4 w-4 text-primary" /> Start Learning
+                  </Link>
                 </Button>
               ) : (
                 <Button className="w-full rounded-xl font-bold">Enroll Now</Button>
@@ -155,6 +168,11 @@ export default function CourseCatalog() {
             </CardFooter>
           </Card>
         ))}
+        {filteredCourses.length === 0 && (
+          <div className="col-span-full py-12 text-center">
+            <p className="text-muted-foreground">No courses found matching your criteria.</p>
+          </div>
+        )}
       </div>
     </div>
   )

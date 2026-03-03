@@ -37,7 +37,8 @@ import {
   Users,
   Link as LinkIcon,
   Clapperboard,
-  Type
+  Type,
+  MinusCircle
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
@@ -125,7 +126,7 @@ export default function CourseModuleEditor() {
           id: 'z1', 
           title: 'Initial Quiz',
           questions: [
-            { id: 'q1', text: 'What is the goal of this course?', options: ['Learn Tech', 'Save World', 'Both', 'Neither'], correctAnswer: 2 }
+            { id: 'q1', text: 'What is the goal of this course?', options: ["Learn Technology", "Social Impact"], correctAnswer: 1 }
           ]
         }
       ]
@@ -210,7 +211,7 @@ export default function CourseModuleEditor() {
     const newQuestion: QuizQuestion = {
       id: 'q-' + Date.now(),
       text: "New Question Text",
-      options: ["Option 1", "Option 2", "Option 3", "Option 4"],
+      options: ["Initial Option 1", "Initial Option 2"], // Every question starts with 2 options
       correctAnswer: 0
     }
     const updatedQuizzes = activeModule.quizzes.map(q => 
@@ -228,6 +229,52 @@ export default function CourseModuleEditor() {
           questions: q.questions.map(question => 
             question.id === questionId ? { ...question, ...updates } : question
           )
+        }
+      }
+      return q
+    })
+    handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
+  }
+
+  const handleAddOption = (quizId: string, questionId: string) => {
+    if (!activeModule) return
+    const updatedQuizzes = activeModule.quizzes.map(q => {
+      if (q.id === quizId) {
+        return {
+          ...q,
+          questions: q.questions.map(qn => {
+            if (qn.id === questionId) {
+              return { ...qn, options: [...qn.options, `New Option ${qn.options.length + 1}`] }
+            }
+            return qn
+          })
+        }
+      }
+      return q
+    })
+    handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
+  }
+
+  const handleRemoveOption = (quizId: string, questionId: string, optIdx: number) => {
+    if (!activeModule) return
+    const updatedQuizzes = activeModule.quizzes.map(q => {
+      if (q.id === quizId) {
+        return {
+          ...q,
+          questions: q.questions.map(qn => {
+            if (qn.id === questionId) {
+              if (qn.options.length <= 2) {
+                toast({ title: "Action Denied", description: "Minimum 2 options required.", variant: "destructive" })
+                return qn
+              }
+              const newOptions = qn.options.filter((_, i) => i !== optIdx)
+              let newCorrect = qn.correctAnswer
+              if (newCorrect === optIdx) newCorrect = 0
+              else if (newCorrect > optIdx) newCorrect -= 1
+              return { ...qn, options: newOptions, correctAnswer: newCorrect }
+            }
+            return qn
+          })
         }
       }
       return q
@@ -277,7 +324,7 @@ export default function CourseModuleEditor() {
 
   return (
     <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500 pb-20 lg:pb-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-background gap-4 sticky top-0 z-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-background gap-4 sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full bg-white shadow-sm">
             <Link href="/admin/courses"><ArrowLeft className="h-5 w-5" /></Link>
@@ -370,11 +417,11 @@ export default function CourseModuleEditor() {
           {activeModule ? (
             <Card className="border-none shadow-sm rounded-2xl bg-white min-h-[600px] overflow-hidden">
               <Tabs defaultValue="content" className="w-full h-full flex flex-col">
-                <TabsList className="w-full justify-start bg-background/50 p-1 h-14 px-6 border-b rounded-none shrink-0">
-                  <TabsTrigger value="content" className="rounded-xl px-6">Lesson Material</TabsTrigger>
-                  <TabsTrigger value="quizzes" className="rounded-xl px-6">Quiz Pools</TabsTrigger>
-                  <TabsTrigger value="resources" className="rounded-xl px-6">Resources</TabsTrigger>
-                  <TabsTrigger value="settings" className="rounded-xl px-6">Advanced</TabsTrigger>
+                <TabsList className="w-full justify-start bg-background/50 p-1 h-14 px-6 border-b rounded-none shrink-0 overflow-x-auto scrollbar-hide flex-nowrap">
+                  <TabsTrigger value="content" className="rounded-xl px-6 shrink-0">Lesson Material</TabsTrigger>
+                  <TabsTrigger value="quizzes" className="rounded-xl px-6 shrink-0">Quiz Pools</TabsTrigger>
+                  <TabsTrigger value="resources" className="rounded-xl px-6 shrink-0">Resources</TabsTrigger>
+                  <TabsTrigger value="settings" className="rounded-xl px-6 shrink-0">Advanced</TabsTrigger>
                 </TabsList>
                 
                 <div className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar">
@@ -409,7 +456,6 @@ export default function CourseModuleEditor() {
                       />
                     </div>
 
-                    {/* TYPE SPECIFIC INPUTS */}
                     <div className="space-y-8 pt-4">
                       {activeModule.type === 'video' && (
                         <Card className="p-6 bg-slate-50/50 border-2 border-dashed border-slate-200 rounded-2xl space-y-6">
@@ -493,25 +539,18 @@ export default function CourseModuleEditor() {
                         </div>
                       )}
                     </div>
-
-                    <div className="pt-8 border-t border-slate-100">
-                       <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3 block">Global Summary</Label>
-                       <Textarea 
-                        className="min-h-[100px] rounded-xl bg-slate-50 border-none"
-                        value={activeModule.description}
-                        onChange={(e) => handleUpdateModule(selectedModuleId, { description: e.target.value })}
-                        placeholder="A brief metadata summary for the catalog..."
-                      />
-                    </div>
                   </TabsContent>
 
                   <TabsContent value="quizzes" className="space-y-8 mt-0">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-headline font-bold text-xl">Assessment Framework</h3>
+                      <div className="space-y-1">
+                        <h3 className="font-headline font-bold text-xl">Assessment Framework</h3>
+                        <p className="text-xs text-muted-foreground font-medium">Retry attempts are dynamically linked to total pool count ({activeModule.quizzes.length}).</p>
+                      </div>
                       <Button onClick={() => {
-                        handleUpdateModule(activeModule.id, { quizzes: [...activeModule.quizzes, { id: 'qz-'+Date.now(), title: 'New Pool', questions: [] }] })
-                      }} variant="outline" className="rounded-xl gap-2">
-                        <Plus className="h-4 w-4" /> Create Pool
+                        handleUpdateModule(activeModule.id, { quizzes: [...activeModule.quizzes, { id: 'qz-'+Date.now(), title: `Pool ${String.fromCharCode(65 + activeModule.quizzes.length)}`, questions: [] }] })
+                      }} variant="outline" className="rounded-xl gap-2 h-11">
+                        <Plus className="h-4 w-4" /> Add Pool
                       </Button>
                     </div>
 
@@ -533,7 +572,7 @@ export default function CourseModuleEditor() {
                             }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                          </div>
 
-                         <div className="space-y-4">
+                         <div className="space-y-6">
                             {quiz.questions.map((question, qnIdx) => (
                               <div key={question.id} className="bg-white p-6 rounded-xl border space-y-4 shadow-sm relative group">
                                 <Button 
@@ -558,17 +597,19 @@ export default function CourseModuleEditor() {
                                     value={question.text}
                                     onChange={(e) => handleUpdateQuestion(quiz.id, question.id, { text: e.target.value })}
                                     className="font-medium"
+                                    placeholder="Enter question text..."
                                   />
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div className="space-y-3">
+                                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Options (Mark correct answer)</Label>
                                   <RadioGroup 
                                     value={question.correctAnswer.toString()} 
                                     onValueChange={(val) => handleUpdateQuestion(quiz.id, question.id, { correctAnswer: parseInt(val) })}
-                                    className="col-span-full space-y-2"
+                                    className="space-y-2"
                                   >
                                     {question.options.map((opt, optIdx) => (
-                                      <div key={optIdx} className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border">
+                                      <div key={optIdx} className="flex items-center gap-3 bg-slate-50 p-2 pl-3 rounded-lg border group/opt">
                                         <RadioGroupItem value={optIdx.toString()} id={`ans-${quiz.id}-${question.id}-${optIdx}`} />
                                         <Input 
                                           value={opt}
@@ -577,17 +618,32 @@ export default function CourseModuleEditor() {
                                             newOptions[optIdx] = e.target.value
                                             handleUpdateQuestion(quiz.id, question.id, { options: newOptions })
                                           }}
-                                          className="bg-transparent border-none focus-visible:ring-0 h-8"
+                                          className="bg-transparent border-none focus-visible:ring-0 h-8 text-sm"
                                         />
-                                        {question.correctAnswer === optIdx && <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />}
+                                        <Button 
+                                          variant="ghost" 
+                                          size="icon" 
+                                          className="h-7 w-7 text-muted-foreground hover:text-destructive opacity-0 group-hover/opt:opacity-100 transition-opacity"
+                                          onClick={() => handleRemoveOption(quiz.id, question.id, optIdx)}
+                                        >
+                                          <MinusCircle className="h-3.5 w-3.5" />
+                                        </Button>
                                       </div>
                                     ))}
                                   </RadioGroup>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="rounded-lg h-8 text-xs font-bold gap-2 text-primary"
+                                    onClick={() => handleAddOption(quiz.id, question.id)}
+                                  >
+                                    <Plus className="h-3 w-3" /> Add Choice
+                                  </Button>
                                 </div>
                               </div>
                             ))}
                             <Button variant="outline" className="w-full border-dashed rounded-xl h-12 gap-2" onClick={() => handleAddQuestion(quiz.id)}>
-                              <PlusCircle className="h-4 w-4" /> Add Item to Pool
+                              <PlusCircle className="h-4 w-4" /> New Question to Pool
                             </Button>
                          </div>
                       </Card>
@@ -625,7 +681,6 @@ export default function CourseModuleEditor() {
                   <TabsContent value="settings" className="space-y-10 mt-0">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                       <div className="space-y-8">
-                        {/* Multi-Industry Selection */}
                         <div className="space-y-4">
                           <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
                             <Briefcase className="h-5 w-5 text-primary" /> Multi-Industry Alignment
@@ -644,7 +699,6 @@ export default function CourseModuleEditor() {
                           </div>
                         </div>
 
-                        {/* Targeted Audiences */}
                         <div className="space-y-4">
                           <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
                             <Users className="h-5 w-5 text-primary" /> Segment Targeting
@@ -663,7 +717,6 @@ export default function CourseModuleEditor() {
                           </div>
                         </div>
 
-                        {/* Availability & Scheduling */}
                         <div className="space-y-4">
                           <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
                             <Calendar className="h-5 w-5 text-primary" /> Access Window

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -40,6 +39,16 @@ const enrolledCourses = [
     image: "https://picsum.photos/seed/data/600/400",
     completedModules: 3,
     totalModules: 10
+  },
+  {
+    id: "3",
+    title: "AI Ethics in Modern Computing",
+    instructor: "Elena Vance",
+    progress: 10,
+    nextLesson: "Ethics of LLMs",
+    image: "https://picsum.photos/seed/ai/600/400",
+    completedModules: 1,
+    totalModules: 5
   }
 ]
 
@@ -71,48 +80,56 @@ export default function StudentDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 border-none shadow-sm rounded-2xl overflow-hidden bg-white">
-            <CardHeader className="pb-2 border-b border-background flex flex-row items-center justify-between">
+            <CardHeader className="pb-2 border-b border-background flex flex-row items-center justify-between px-4 lg:px-6">
               <CardTitle className="font-headline text-lg lg:text-xl">Resume Learning</CardTitle>
               <Button variant="link" asChild className="text-xs lg:text-sm">
                 <Link href="/catalog" className="text-primary font-semibold">Catalog <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              {enrolledCourses.map((course) => (
-                <div key={course.id} className="p-4 lg:p-6 flex flex-col sm:flex-row gap-4 lg:gap-6 hover:bg-background/50 transition-colors border-b last:border-none border-background">
-                  <div className="relative h-24 w-full sm:w-40 rounded-xl overflow-hidden shrink-0">
-                    <Image src={course.image} alt={course.title} fill className="object-cover" />
-                  </div>
-                  <div className="flex-1 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="text-base lg:text-lg font-headline font-bold">{course.title}</h3>
-                        <p className="text-xs text-muted-foreground">by {course.instructor}</p>
+              <div className="flex flex-col sm:block">
+                {/* Horizontal Scroll on Mobile, Vertical on Desktop */}
+                <div className="flex sm:block overflow-x-auto scrollbar-hide snap-x snap-mandatory sm:snap-none pb-4 sm:pb-0">
+                  {enrolledCourses.map((course) => (
+                    <div 
+                      key={course.id} 
+                      className="min-w-[85vw] sm:min-w-0 snap-center p-4 lg:p-6 flex flex-col sm:flex-row gap-4 lg:gap-6 hover:bg-background/50 transition-colors border-b last:border-none border-background"
+                    >
+                      <div className="relative h-40 sm:h-24 w-full sm:w-40 rounded-xl overflow-hidden shrink-0">
+                        <Image src={course.image} alt={course.title} fill className="object-cover" />
                       </div>
-                      <Badge className="bg-primary/10 text-primary border-none text-[10px] lg:text-xs">
-                        {course.completedModules}/{course.totalModules} Done
-                      </Badge>
+                      <div className="flex-1 space-y-3">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="text-base lg:text-lg font-headline font-bold">{course.title}</h3>
+                            <p className="text-xs text-muted-foreground">by {course.instructor}</p>
+                          </div>
+                          <Badge className="bg-primary/10 text-primary border-none text-[10px] lg:text-xs">
+                            {course.completedModules}/{course.totalModules} Done
+                          </Badge>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center text-[10px] lg:text-xs text-muted-foreground mb-1">
+                            <span>Course Progress</span>
+                            <span className="font-bold text-foreground">{course.progress}%</span>
+                          </div>
+                          <Progress value={course.progress} className="h-1.5" />
+                          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mt-4">
+                            <span className="text-[10px] lg:text-xs text-muted-foreground flex items-center gap-1.5 bg-background px-2 py-1 rounded-lg">
+                              <BookOpen className="h-3 w-3 text-primary" /> Next: <span className="font-bold text-foreground truncate max-w-[120px]">{course.nextLesson}</span>
+                            </span>
+                            <Button size="sm" className="rounded-xl gap-2 px-5 h-8 text-xs font-bold" asChild>
+                              <Link href={`/courses/${course.id}/lessons/1`}>
+                                <Play className="h-3 w-3 fill-current" /> Continue
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center text-[10px] lg:text-xs text-muted-foreground mb-1">
-                        <span>Course Progress</span>
-                        <span className="font-bold text-foreground">{course.progress}%</span>
-                      </div>
-                      <Progress value={course.progress} className="h-1.5" />
-                      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mt-4">
-                        <span className="text-[10px] lg:text-xs text-muted-foreground flex items-center gap-1.5 bg-background px-2 py-1 rounded-lg">
-                          <BookOpen className="h-3 w-3 text-primary" /> Next: <span className="font-bold text-foreground truncate max-w-[120px]">{course.nextLesson}</span>
-                        </span>
-                        <Button size="sm" className="rounded-xl gap-2 px-5 h-8 text-xs font-bold" asChild>
-                          <Link href={`/courses/${course.id}/lessons/1`}>
-                            <Play className="h-3 w-3 fill-current" /> Continue
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </CardContent>
           </Card>
 
@@ -122,20 +139,22 @@ export default function StudentDashboard() {
                 <CardTitle className="font-headline text-lg">Live Schedule</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {upcomingSessions.map((session) => (
-                  <div key={session.id} className="group p-3 rounded-xl border border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all">
-                    <div className="flex justify-between items-start mb-2">
-                      <h4 className="font-headline font-bold text-xs lg:text-sm leading-tight group-hover:text-primary transition-colors">{session.title}</h4>
-                      <Badge variant={session.status === "Live in 2h" ? "default" : "outline"} className="text-[9px] uppercase px-1.5">
-                        {session.status}
-                      </Badge>
+                <div className="flex sm:block overflow-x-auto scrollbar-hide gap-4 pb-2 sm:pb-0">
+                  {upcomingSessions.map((session) => (
+                    <div key={session.id} className="min-w-[70vw] sm:min-w-0 group p-3 rounded-xl border border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all">
+                      <div className="flex justify-between items-start mb-2">
+                        <h4 className="font-headline font-bold text-xs lg:text-sm leading-tight group-hover:text-primary transition-colors">{session.title}</h4>
+                        <Badge variant={session.status === "Live in 2h" ? "default" : "outline"} className="text-[9px] uppercase px-1.5">
+                          {session.status}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1"><CalendarIcon className="h-3 w-3" /> {session.time}</span>
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {session.duration}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                      <span className="flex items-center gap-1"><CalendarIcon className="h-3 w-3" /> {session.time}</span>
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {session.duration}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
                 <Button variant="outline" size="sm" className="w-full rounded-xl h-9 text-xs font-bold" asChild>
                   <Link href="/live">View All Events</Link>
                 </Button>

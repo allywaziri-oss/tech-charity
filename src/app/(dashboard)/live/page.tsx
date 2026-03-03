@@ -63,7 +63,6 @@ import {
   where,
   updateDoc 
 } from "firebase/firestore"
-import { useAuth } from "@/firebase/provider"
 
 const ReactPlayer = dynamic(() => import('react-player/lazy'), { ssr: false })
 
@@ -349,18 +348,19 @@ export default function RealTimeLivePage() {
             <h3 className="text-lg font-headline font-bold flex items-center gap-2">
               <Monitor className="h-4 w-4 text-primary" /> Active Broadcasts
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Horizontal Scroll on Mobile */}
+            <div className="flex lg:grid lg:grid-cols-2 gap-4 overflow-x-auto lg:overflow-x-visible pb-4 lg:pb-0 scrollbar-hide snap-x snap-mandatory">
               {availableSessions?.map(session => (
-                <Card key={session.id} className="border-none shadow-sm rounded-2xl bg-white overflow-hidden p-6 space-y-4">
+                <Card key={session.id} className="min-w-[80vw] lg:min-w-0 snap-center border-none shadow-sm rounded-2xl bg-white overflow-hidden p-6 space-y-4">
                   <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px] font-bold">LIVE NOW</Badge>
-                  <h4 className="font-headline font-bold text-lg">{session.name}</h4>
+                  <h4 className="font-headline font-bold text-lg truncate">{session.name}</h4>
                   <Button onClick={() => setActiveSessionId(session.id)} className="w-full rounded-xl gap-2 font-bold h-11">
                     Join Hub <ChevronRight className="h-4 w-4" />
                   </Button>
                 </Card>
               ))}
               {availableSessions?.length === 0 && (
-                <div className="col-span-full py-12 text-center border-2 border-dashed rounded-3xl bg-slate-50">
+                <div className="w-full py-12 text-center border-2 border-dashed rounded-3xl bg-slate-50">
                   <Video className="h-8 w-8 text-slate-300 mx-auto mb-2" />
                   <p className="text-slate-400 text-sm font-medium">No active hubs found.</p>
                 </div>

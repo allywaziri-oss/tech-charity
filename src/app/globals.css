@@ -25,14 +25,14 @@
     --ring: 85 80% 42%;
     --radius: 1.25rem;
 
-    /* Sidebar Variables - Professional Deep Look */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 10% 3.9%;
+    /* Sidebar Variables - Professional Dark Look */
+    --sidebar-background: 240 10% 3.9%;
+    --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 85 80% 42%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 85 80% 42%;
-    --sidebar-border: 240 5.9% 90%;
+    --sidebar-accent: 240 5% 15%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 240 5% 15%;
     --sidebar-ring: 85 80% 42%;
   }
 }
@@ -47,6 +47,15 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline text-slate-900;
   }
+}
+
+/* Hide scrollbar for horizontal scrolling utility */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Scrollbar Styles */

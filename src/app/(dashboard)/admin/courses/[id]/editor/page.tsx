@@ -574,7 +574,7 @@ export default function CourseModuleEditor() {
                       {activeModule.quizzes.map((quiz, qidx) => (
                         <Card key={quiz.id} className="border-none shadow-sm rounded-3xl bg-slate-50/50 p-8 space-y-8">
                           <div className="flex items-center justify-between">
-                              <div className="flex-1 max-w-sm">
+                              <div className="flex-1 max-sm:w-full max-w-sm">
                                 <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-[0.2em] mb-2 block">Pool Label</Label>
                                 <Input 
                                   value={quiz.title} 
@@ -600,7 +600,7 @@ export default function CourseModuleEditor() {
                                       const updatedQuizzes = activeModule.quizzes.map(q => 
                                         q.id === quiz.id ? { ...q, questions: q.questions.filter(qn => qn.id !== question.id) } : q
                                       )
-                                      handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
+                                      handleUpdateModule(activeModule.id, { updatedQuizzes })
                                     }}
                                   >
                                     <Trash2 className="h-4 w-4" />

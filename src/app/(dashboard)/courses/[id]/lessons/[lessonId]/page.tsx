@@ -45,7 +45,7 @@ const mockLesson = {
   type: "video", // video, document, sandbox
   duration: 20, 
   videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
-  content: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates. This deep dive covers everything from database invalidation to client-side state transitions. It explores the nuances of caching and how to handle concurrent mutations without compromising the user experience.",
+  content: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates. This deep dive covers everything from database invalidation to client-side state transitions. It explores the nuances of caching and how to handle concurrent mutations without compromising the user experience. It examines the critical architecture required for modern, high-impact social platforms. We prioritize performance and real-time state synchronization to ensure that global audiences experience a unified narrative without delay. By the end of this deep dive, you will have the proficiency to implement optimistic UI patterns and robust server-side caching strategies that keep engagement high during peak campaign windows.",
   labTask: "Review the system architecture and initialize the environment.",
   quizPools: [
     {
@@ -184,7 +184,7 @@ export default function LessonViewer() {
         </div>
       )}
 
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b shrink-0 gap-4 z-50">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b shrink-0 gap-4 z-[60]">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full h-10 w-10 bg-slate-50">
             <Link href="/dashboard"><ArrowLeft className="h-5 w-5" /></Link>
@@ -228,7 +228,7 @@ export default function LessonViewer() {
             }
             setActiveTab(val)
           }} className="flex-1 flex flex-col min-h-0">
-            <div className="px-6 pt-6 shrink-0 bg-white z-40 border-b">
+            <div className="px-6 pt-6 shrink-0 bg-white z-[55] border-b">
               <TabsList className="bg-slate-100/50 p-1 rounded-2xl h-14 w-full sm:w-auto mb-4">
                 <TabsTrigger value="instructions" className="flex-1 sm:flex-none rounded-xl px-10 text-xs font-bold uppercase tracking-widest h-12">
                   <BookOpen className="h-4 w-4 mr-2" /> Material
@@ -246,7 +246,7 @@ export default function LessonViewer() {
               <TabsContent value="instructions" className="p-0 space-y-0 mt-0 pb-32 h-full">
                 {mockLesson.type === 'video' && (
                   <div className="flex flex-col h-full">
-                    <div className="sticky top-0 z-30 w-full bg-black aspect-video shadow-2xl">
+                    <div className="sticky top-0 z-[50] w-full bg-black aspect-video shadow-2xl">
                       <video 
                         className="w-full h-full object-contain" 
                         controls 
@@ -394,7 +394,7 @@ export default function LessonViewer() {
                           <div className="space-y-6">
                             <div className="flex items-center justify-center gap-3 text-orange-600 bg-orange-50 p-4 rounded-2xl border border-orange-100">
                               <AlertCircle className="h-5 w-5" />
-                              <p className="text-sm font-bold uppercase tracking-widest">Attempt {attemptsUsed} / {maxAttempts} Pools Utilized</p>
+                              <p className="text-sm font-bold uppercase tracking-widest">Attempt {attemptsUsed + 1} / {maxAttempts} Pools Utilized</p>
                             </div>
                             <Button onClick={handleRetry} className="w-full h-16 rounded-[2rem] font-bold text-xl shadow-lg">
                               <RotateCcw className="h-5 w-5 mr-3" /> Initialize Next Pool Attempt
@@ -422,7 +422,7 @@ export default function LessonViewer() {
               {showBackToTop && (
                 <Button 
                   onClick={scrollToTop}
-                  className="absolute bottom-10 right-10 h-14 w-14 rounded-full shadow-2xl shadow-primary/40 animate-in fade-in zoom-in duration-300 z-50"
+                  className="fixed bottom-10 right-10 h-14 w-14 rounded-full shadow-2xl shadow-primary/40 animate-in fade-in zoom-in duration-300 z-[70]"
                   size="icon"
                 >
                   <ArrowUp className="h-6 w-6" />

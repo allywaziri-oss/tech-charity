@@ -15,7 +15,8 @@ import {
   Award,
   ChevronRight,
   Zap,
-  ClipboardList
+  ClipboardList,
+  Users
 } from "lucide-react"
 
 import {
@@ -42,6 +43,7 @@ const studentNav = [
 
 const adminNav = [
   { title: "Admin Console", url: "/admin", icon: ShieldCheck },
+  { title: "Audience Manager", url: "/admin/audiences", icon: Users },
   { title: "Course Editor", url: "/admin/courses", icon: Settings },
   { title: "Live Management", url: "/admin/events", icon: Calendar },
 ]

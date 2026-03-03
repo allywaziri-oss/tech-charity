@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Checkbox } from "@/components/ui/checkbox"
 import { 
   Plus, 
   Video, 
@@ -31,13 +32,20 @@ import {
   Image as ImageIcon,
   Briefcase,
   PlusCircle,
-  CheckCircle2
+  CheckCircle2,
+  Calendar,
+  Users,
+  Link as LinkIcon,
+  Clapperboard
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { generateModuleContent } from "@/ai/flows/admin-content-generation-flow"
 import { toast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+
+const INDUSTRIES = ["Technology", "Healthcare", "Education", "Non-Profit", "Finance", "Arts", "Government"]
+const AUDIENCES = ["All Students", "New Hires", "Senior Leadership", "Technical Staff", "External Partners"]
 
 type Resource = {
   id: string
@@ -65,20 +73,36 @@ type Module = {
   type: 'video' | 'document' | 'sandbox'
   description?: string
   videoUrl?: string
+  videoSourceType: 'link' | 'upload'
   isDraft: boolean
+  isAvailable: boolean
   duration: number
   difficulty: 'beginner' | 'intermediate' | 'advanced'
   resources: Resource[]
   quizzes: Quiz[]
 }
 
+type AvailabilityConfig = {
+  mode: 'always' | 'scheduled'
+  from?: string
+  to?: string
+  isEndless: boolean
+}
+
 export default function CourseModuleEditor() {
   const [courseInfo, setCourseInfo] = React.useState({
     title: "New Course Project",
     category: "Web Development",
-    industry: "Technology",
+    industries: ["Technology"],
     difficulty: "Beginner",
-    thumbnail: "https://picsum.photos/seed/thumb/800/450"
+    thumbnail: "https://picsum.photos/seed/thumb/800/450",
+    availability: {
+      mode: 'always',
+      isEndless: true,
+      from: '',
+      to: ''
+    } as AvailabilityConfig,
+    targetAudiences: ["All Students"]
   })
   
   const [modules, setModules] = React.useState<Module[]>([
@@ -86,9 +110,11 @@ export default function CourseModuleEditor() {
       id: '1', 
       title: 'Welcome to the Course', 
       type: 'video', 
+      videoSourceType: 'link',
       description: "Getting started with our mission.", 
       videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
       isDraft: false, 
+      isAvailable: true,
       duration: 10,
       difficulty: 'beginner',
       resources: [{ id: 'r1', name: 'Course Syllabus.pdf', type: 'application/pdf', size: '1.2MB' }],
@@ -108,6 +134,7 @@ export default function CourseModuleEditor() {
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | null>('1')
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const thumbnailInputRef = React.useRef<HTMLInputElement>(null)
+  const videoUploadRef = React.useRef<HTMLInputElement>(null)
 
   const activeModule = modules.find(m => m.id === selectedModuleId)
 
@@ -121,8 +148,10 @@ export default function CourseModuleEditor() {
       id: Math.random().toString(36).substr(2, 9),
       title: `New ${type.charAt(0).toUpperCase() + type.slice(1)} Module`,
       type,
+      videoSourceType: 'link',
       description: "",
       isDraft: true,
+      isAvailable: true,
       duration: 15,
       difficulty: 'beginner',
       resources: [],
@@ -156,7 +185,6 @@ export default function CourseModuleEditor() {
   const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    // In a real app, this would be a cloud upload. Here we simulate with a dummy URL
     setCourseInfo({ ...courseInfo, thumbnail: URL.createObjectURL(file) })
     toast({ title: "Thumbnail Updated", description: "Image preview has been generated." })
   }
@@ -216,6 +244,24 @@ export default function CourseModuleEditor() {
     }
   }
 
+  const toggleIndustry = (industry: string) => {
+    const current = [...courseInfo.industries]
+    if (current.includes(industry)) {
+      setCourseInfo({ ...courseInfo, industries: current.filter(i => i !== industry) })
+    } else {
+      setCourseInfo({ ...courseInfo, industries: [...current, industry] })
+    }
+  }
+
+  const toggleAudience = (audience: string) => {
+    const current = [...courseInfo.targetAudiences]
+    if (current.includes(audience)) {
+      setCourseInfo({ ...courseInfo, targetAudiences: current.filter(a => a !== audience) })
+    } else {
+      setCourseInfo({ ...courseInfo, targetAudiences: [...current, audience] })
+    }
+  }
+
   return (
     <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500 pb-20 lg:pb-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-background gap-4 sticky top-0 z-20">
@@ -267,7 +313,10 @@ export default function CourseModuleEditor() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold truncate">{mod.title}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase">{mod.type}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-[10px] text-muted-foreground uppercase">{mod.type}</p>
+                        {!mod.isAvailable && <Badge variant="secondary" className="text-[8px] h-3 px-1 bg-destructive/10 text-destructive border-none">Hidden</Badge>}
+                      </div>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleMoveModule(idx, 'up'); }}>
@@ -317,13 +366,22 @@ export default function CourseModuleEditor() {
                         <h2 className="text-2xl font-headline font-bold">Module Composition</h2>
                         <p className="text-sm text-muted-foreground">Draft your educational material and lab steps.</p>
                       </div>
-                      <Button 
-                        onClick={handleGenerate} 
-                        disabled={isGenerating}
-                        className="rounded-xl bg-primary/10 text-primary border-none hover:bg-primary/20 gap-2 font-bold shadow-none"
-                      >
-                        {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} AI Assistant
-                      </Button>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border">
+                          <Label className="text-xs font-bold">Available</Label>
+                          <Switch 
+                            checked={activeModule.isAvailable} 
+                            onCheckedChange={(val) => handleUpdateModule(selectedModuleId, { isAvailable: val })} 
+                          />
+                        </div>
+                        <Button 
+                          onClick={handleGenerate} 
+                          disabled={isGenerating}
+                          className="rounded-xl bg-primary/10 text-primary border-none hover:bg-primary/20 gap-2 font-bold shadow-none"
+                        >
+                          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} AI Assistant
+                        </Button>
+                      </div>
                     </div>
                     
                     <div className="space-y-4">
@@ -336,15 +394,50 @@ export default function CourseModuleEditor() {
                     </div>
 
                     {activeModule.type === 'video' && (
-                      <div className="space-y-4">
-                        <Label className="font-bold text-lg">Video Source URL</Label>
-                        <Input 
-                          value={activeModule.videoUrl} 
-                          onChange={(e) => handleUpdateModule(selectedModuleId, { videoUrl: e.target.value })}
-                          className="h-12 rounded-xl"
-                          placeholder="https://example.com/video.mp4"
-                        />
-                      </div>
+                      <Card className="p-6 bg-slate-50/50 border-2 border-dashed border-slate-200 rounded-2xl space-y-6">
+                        <div className="flex items-center justify-between">
+                          <Label className="font-bold text-lg flex items-center gap-2"><Clapperboard className="h-5 w-5" /> Video Content</Label>
+                          <RadioGroup 
+                            value={activeModule.videoSourceType} 
+                            onValueChange={(val: 'link' | 'upload') => handleUpdateModule(selectedModuleId, { videoSourceType: val })}
+                            className="flex gap-4"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="link" id="v-link" />
+                              <Label htmlFor="v-link">Link</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="upload" id="v-upload" />
+                              <Label htmlFor="v-upload">Upload</Label>
+                            </div>
+                          </RadioGroup>
+                        </div>
+
+                        {activeModule.videoSourceType === 'link' ? (
+                          <div className="space-y-2">
+                            <Label className="text-xs uppercase font-bold text-muted-foreground">External URL (YouTube, Vimeo, MP4)</Label>
+                            <div className="relative">
+                              <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input 
+                                value={activeModule.videoUrl} 
+                                onChange={(e) => handleUpdateModule(selectedModuleId, { videoUrl: e.target.value })}
+                                className="h-11 rounded-xl pl-10"
+                                placeholder="https://example.com/video.mp4"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div 
+                            className="border-2 border-dashed rounded-xl p-8 text-center bg-white hover:bg-slate-50 transition-all cursor-pointer group"
+                            onClick={() => videoUploadRef.current?.click()}
+                          >
+                            <input type="file" hidden ref={videoUploadRef} accept="video/*" />
+                            <Clapperboard className="h-8 w-8 text-primary/40 mx-auto mb-2" />
+                            <p className="font-bold text-sm">Upload Video Asset</p>
+                            <p className="text-xs text-muted-foreground">MP4, WebM formats supported.</p>
+                          </div>
+                        )}
+                      </Card>
                     )}
 
                     <div className="space-y-4">
@@ -475,45 +568,118 @@ export default function CourseModuleEditor() {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="settings" className="space-y-8 mt-0">
+                  <TabsContent value="settings" className="space-y-10 mt-0">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                      <div className="space-y-6">
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2"><Briefcase className="h-4 w-4" /> Industry Alignment</Label>
-                          <Select value={courseInfo.industry} onValueChange={(val) => setCourseInfo({ ...courseInfo, industry: val })}>
-                            <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Technology">Technology</SelectItem>
-                              <SelectItem value="Healthcare">Healthcare</SelectItem>
-                              <SelectItem value="Education">Education</SelectItem>
-                              <SelectItem value="Non-Profit">Non-Profit</SelectItem>
-                              <SelectItem value="Finance">Finance</SelectItem>
-                            </SelectContent>
-                          </Select>
+                      <div className="space-y-8">
+                        {/* Multi-Industry Selection */}
+                        <div className="space-y-4">
+                          <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
+                            <Briefcase className="h-5 w-5 text-primary" /> Multi-Industry Alignment
+                          </Label>
+                          <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-2xl border">
+                            {INDUSTRIES.map((industry) => (
+                              <div key={industry} className="flex items-center space-x-2">
+                                <Checkbox 
+                                  id={`ind-${industry}`} 
+                                  checked={courseInfo.industries.includes(industry)}
+                                  onCheckedChange={() => toggleIndustry(industry)}
+                                />
+                                <Label htmlFor={`ind-${industry}`} className="text-sm cursor-pointer">{industry}</Label>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2"><Layout className="h-4 w-4" /> Category</Label>
-                          <Input 
-                            value={courseInfo.category}
-                            onChange={(e) => setCourseInfo({ ...courseInfo, category: e.target.value })}
-                            className="h-12 rounded-xl"
-                            placeholder="e.g. Impact Tech, AI Ethics"
-                          />
+
+                        {/* Targeted Audiences */}
+                        <div className="space-y-4">
+                          <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
+                            <Users className="h-5 w-5 text-primary" /> Targeted Audience Groups
+                          </Label>
+                          <div className="grid grid-cols-1 gap-3 p-4 bg-slate-50 rounded-2xl border">
+                            {AUDIENCES.map((audience) => (
+                              <div key={audience} className="flex items-center space-x-2">
+                                <Checkbox 
+                                  id={`aud-${audience}`} 
+                                  checked={courseInfo.targetAudiences.includes(audience)}
+                                  onCheckedChange={() => toggleAudience(audience)}
+                                />
+                                <Label htmlFor={`aud-${audience}`} className="text-sm cursor-pointer">{audience}</Label>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2">Difficulty Scale</Label>
-                          <Select value={courseInfo.difficulty} onValueChange={(val) => setCourseInfo({ ...courseInfo, difficulty: val })}>
-                            <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Beginner">Beginner</SelectItem>
-                              <SelectItem value="Intermediate">Intermediate</SelectItem>
-                              <SelectItem value="Advanced">Advanced</SelectItem>
-                            </SelectContent>
-                          </Select>
+
+                        {/* Availability & Scheduling */}
+                        <div className="space-y-4">
+                          <Label className="flex items-center gap-2 text-lg font-bold text-foreground">
+                            <Calendar className="h-5 w-5 text-primary" /> Availability & Scheduling
+                          </Label>
+                          <Card className="p-4 bg-slate-50 rounded-2xl border space-y-4">
+                            <RadioGroup 
+                              value={courseInfo.availability.mode} 
+                              onValueChange={(val: 'always' | 'scheduled') => setCourseInfo({
+                                ...courseInfo,
+                                availability: { ...courseInfo.availability, mode: val }
+                              })}
+                              className="flex gap-6"
+                            >
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="always" id="av-always" />
+                                <Label htmlFor="av-always">Always Available</Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="scheduled" id="av-scheduled" />
+                                <Label htmlFor="av-scheduled">Scheduled</Label>
+                              </div>
+                            </RadioGroup>
+
+                            {courseInfo.availability.mode === 'scheduled' && (
+                              <div className="space-y-4 pt-2 border-t border-slate-200">
+                                <div className="grid grid-cols-2 gap-4">
+                                  <div className="space-y-1.5">
+                                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">From</Label>
+                                    <Input 
+                                      type="datetime-local" 
+                                      className="h-10 rounded-xl bg-white" 
+                                      value={courseInfo.availability.from}
+                                      onChange={(e) => setCourseInfo({
+                                        ...courseInfo,
+                                        availability: { ...courseInfo.availability, from: e.target.value }
+                                      })}
+                                    />
+                                  </div>
+                                  {!courseInfo.availability.isEndless && (
+                                    <div className="space-y-1.5">
+                                      <Label className="text-[10px] uppercase font-bold text-muted-foreground">To</Label>
+                                      <Input 
+                                        type="datetime-local" 
+                                        className="h-10 rounded-xl bg-white" 
+                                        value={courseInfo.availability.to}
+                                        onChange={(e) => setCourseInfo({
+                                          ...courseInfo,
+                                          availability: { ...courseInfo.availability, to: e.target.value }
+                                        })}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Switch 
+                                    checked={courseInfo.availability.isEndless}
+                                    onCheckedChange={(val) => setCourseInfo({
+                                      ...courseInfo,
+                                      availability: { ...courseInfo.availability, isEndless: val }
+                                    })}
+                                  />
+                                  <Label className="text-xs font-bold">Open-ended (No expiry date)</Label>
+                                </div>
+                              </div>
+                            )}
+                          </Card>
                         </div>
                       </div>
 
-                      <div className="space-y-4">
+                      <div className="space-y-6">
                         <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Course Thumbnail</Label>
                         <div 
                           className="relative aspect-video rounded-3xl overflow-hidden border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center cursor-pointer group hover:bg-slate-100 transition-colors"
@@ -534,27 +700,40 @@ export default function CourseModuleEditor() {
                             </div>
                           )}
                         </div>
-                        <div className="space-y-2">
-                           <Label className="text-xs text-muted-foreground">Thumbnail URL (Optional Override)</Label>
+                        
+                        <div className="space-y-4">
+                           <Label className="flex items-center gap-2"><Layout className="h-4 w-4" /> Category</Label>
                            <Input 
-                            value={courseInfo.thumbnail}
-                            onChange={(e) => setCourseInfo({ ...courseInfo, thumbnail: e.target.value })}
-                            className="h-10 rounded-xl text-xs"
-                            placeholder="Thumbnail URL"
+                            value={courseInfo.category}
+                            onChange={(e) => setCourseInfo({ ...courseInfo, category: e.target.value })}
+                            className="h-12 rounded-xl"
+                            placeholder="e.g. Impact Tech, AI Ethics"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="flex items-center gap-2">Global Difficulty</Label>
+                          <Select value={courseInfo.difficulty} onValueChange={(val) => setCourseInfo({ ...courseInfo, difficulty: val })}>
+                            <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Beginner">Beginner</SelectItem>
+                              <SelectItem value="Intermediate">Intermediate</SelectItem>
+                              <SelectItem value="Advanced">Advanced</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="flex items-center justify-between p-6 rounded-2xl border bg-primary/5 mt-8">
+                          <div className="space-y-1">
+                            <Label className="text-base font-bold">Draft Mode</Label>
+                            <p className="text-xs text-muted-foreground">Draft modules are hidden from students.</p>
+                          </div>
+                          <Switch 
+                            checked={activeModule.isDraft} 
+                            onCheckedChange={(val) => handleUpdateModule(selectedModuleId, { isDraft: val })} 
                           />
                         </div>
                       </div>
-                    </div>
-
-                    <div className="flex items-center justify-between p-6 rounded-2xl border bg-primary/5">
-                      <div className="space-y-1">
-                        <Label className="text-base font-bold">Draft Mode</Label>
-                        <p className="text-xs text-muted-foreground">Draft modules are hidden from students.</p>
-                      </div>
-                      <Switch 
-                        checked={activeModule.isDraft} 
-                        onCheckedChange={(val) => handleUpdateModule(selectedModuleId, { isDraft: val })} 
-                      />
                     </div>
                   </TabsContent>
                 </div>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -188,7 +189,6 @@ export default function CourseModuleEditor() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Top Navigation */}
       <div className="flex items-center justify-between bg-white/50 backdrop-blur-sm p-4 rounded-2xl border border-background">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full bg-white shadow-sm hover:bg-white/80">
@@ -210,7 +210,6 @@ export default function CourseModuleEditor() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Module Sidebar */}
         <div className="lg:col-span-4 space-y-6">
           <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
             <CardHeader className="pb-3 space-y-4 border-b border-background bg-primary/5">
@@ -307,7 +306,6 @@ export default function CourseModuleEditor() {
           </Card>
         </div>
 
-        {/* Content Editor Area */}
         <div className="lg:col-span-8 space-y-6">
           {selectedModuleId ? (
             <Card className="border-none shadow-sm rounded-2xl bg-white min-h-[600px] overflow-hidden">

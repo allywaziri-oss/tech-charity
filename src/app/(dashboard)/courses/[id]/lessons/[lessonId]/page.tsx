@@ -51,12 +51,17 @@ const quizQuestions = [
 ]
 
 export default function LessonViewer() {
+  const [mounted, setMounted] = React.useState(false)
   const [isStarted, setIsStarted] = React.useState(false)
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
   const [isCompleted, setIsCompleted] = React.useState(false)
   const [quizSubmitted, setQuizSubmitted] = React.useState(false)
   const [selectedAnswers, setSelectedAnswers] = React.useState<Record<number, number>>({})
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
 
   React.useEffect(() => {
     if (!isStarted || timeLeft <= 0 || isCompleted) return
@@ -91,9 +96,10 @@ export default function LessonViewer() {
     toast({ title: "Lesson Complete", description: "Progress updated. You're ready for the next one!" })
   }
 
+  if (!mounted) return null
+
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] relative animate-in fade-in duration-500">
-      {/* Start Session Overlay */}
       {!isStarted && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-md rounded-3xl m-[-1rem]">
           <Card className="max-w-md border-none shadow-2xl rounded-3xl overflow-hidden">
@@ -116,7 +122,6 @@ export default function LessonViewer() {
         </div>
       )}
 
-      {/* Focus Header */}
       <div className="flex items-center justify-between p-4 bg-white/50 backdrop-blur-sm rounded-2xl border mb-6 shrink-0">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full">
@@ -148,7 +153,6 @@ export default function LessonViewer() {
         </div>
       </div>
 
-      {/* Main Content Area */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-0">
         <Card className="border-none shadow-sm rounded-3xl bg-white overflow-hidden flex flex-col">
           <Tabs defaultValue="instructions" className="flex-1 flex flex-col">
@@ -230,7 +234,6 @@ export default function LessonViewer() {
           </Tabs>
         </Card>
 
-        {/* Sandbox Panel */}
         <Card className="border-none shadow-sm rounded-3xl bg-[#1e1e1e] overflow-hidden flex flex-col relative">
           <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5">
             <div className="flex gap-1.5">

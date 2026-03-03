@@ -2,50 +2,22 @@
 {
   "entities": {
     "LiveSession": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "LiveSession",
       "type": "object",
-      "description": "Represents a scheduled live training session or webinar conducted by an instructor.",
+      "description": "Represents a synchronized live training session with video playback.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the LiveSession entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name or title of the live training session."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the live session, its objectives, and content."
-        },
-        "scheduledStartTime": {
-          "type": "string",
-          "description": "The planned date and time when the live session is scheduled to begin.",
-          "format": "date-time"
-        },
-        "durationMinutes": {
-          "type": "number",
-          "description": "The expected duration of the live session in minutes."
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the live session (e.g., 'upcoming', 'live', 'completed', 'cancelled')."
-        },
-        "meetingLink": {
-          "type": "string",
-          "description": "The URL or link for participants to join the live session.",
-          "format": "uri"
-        },
-        "instructorId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the instructor leading this live session."
-        },
-        "linkedCourseModuleIds": {
-          "type": "array",
-          "description": "References to CourseModule entities.",
-          "items": {
-            "type": "string"
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["live", "completed", "cancelled"] },
+        "instructorId": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "playback": {
+          "type": "object",
+          "properties": {
+            "isPlaying": { "type": "boolean" },
+            "currentTime": { "type": "number" },
+            "lastUpdated": { "type": "string", "format": "date-time" }
           }
         },
         "controls": {
@@ -57,16 +29,7 @@
           }
         }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "scheduledStartTime",
-        "durationMinutes",
-        "status",
-        "meetingLink",
-        "instructorId"
-      ]
+      "required": ["id", "name", "status", "instructorId"]
     },
     "LiveSessionMessage": {
       "title": "LiveSessionMessage",
@@ -84,50 +47,18 @@
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/live_sessions/{sessionId}",
-        "definition": {
-          "entityName": "LiveSession",
-          "schema": {
-            "$ref": "#/backend/entities/LiveSession"
-          },
-          "description": "Stores details about scheduled live training sessions.",
-          "params": [
-            { "name": "sessionId", "description": "The session ID" }
-          ]
-        }
-      },
-      {
-        "path": "/live_sessions/{sessionId}/messages/{messageId}",
-        "definition": {
-          "entityName": "LiveSessionMessage",
-          "schema": {
-            "$ref": "#/backend/entities/LiveSessionMessage"
-          },
-          "description": "Real-time chat messages for a live session.",
-          "params": [
-            { "name": "sessionId", "description": "The session ID" },
-            { "name": "messageId", "description": "The message ID" }
-          ]
-        }
-      },
-      {
-        "path": "/live_sessions/{sessionId}/signaling/{callId}",
-        "definition": {
-          "description": "WebRTC signaling documents (offers, answers, candidates).",
-          "params": [
-            { "name": "sessionId", "description": "The session ID" },
-            { "name": "callId", "description": "The signaling call ID" }
-          ]
-        }
-      }
-    ]
+    "live_sessions": {
+      "path": "/live_sessions/{sessionId}",
+      "schema": { "$ref": "#/backend/entities/LiveSession" },
+      "description": "Stores details about synchronized live sessions."
+    },
+    "live_session_messages": {
+      "path": "/live_sessions/{sessionId}/messages/{messageId}",
+      "schema": { "$ref": "#/backend/entities/LiveSessionMessage" },
+      "description": "Real-time chat messages for a live session."
+    }
   }
 }

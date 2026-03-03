@@ -52,7 +52,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase"
-import { collection, doc, setDoc, query, orderBy, deleteDoc, updateDoc } from "firebase/firestore"
+import { collection, doc, setDoc, query, orderBy, deleteDoc } from "firebase/firestore"
 import { toast } from "@/hooks/use-toast"
 
 export default function AdminEvents() {

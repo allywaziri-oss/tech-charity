@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -8,15 +9,26 @@ import { TopNav } from "@/components/layout/top-nav"
 import { Button } from "@/components/ui/button"
 import { Radio } from "lucide-react"
 import Link from "next/link"
+import { useUser, useAuth } from "@/firebase"
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isLessonView = pathname.includes("/lessons/")
   const [mounted, setMounted] = React.useState(false)
+  const { user, isUserLoading } = useUser()
+  const auth = useAuth()
 
   React.useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Ensure user is signed in (at least anonymously) to satisfy Firestore security rules
+  React.useEffect(() => {
+    if (!isUserLoading && !user && auth) {
+      initiateAnonymousSignIn(auth)
+    }
+  }, [user, isUserLoading, auth])
 
   if (!mounted) {
     return (

@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "course-web-dev",
+      "description": "Modern web development setup",
+      "imageUrl": "https://picsum.photos/seed/webdev/600/400",
+      "imageHint": "coding workspace"
+    },
+    {
+      "id": "course-data-science",
+      "description": "Data analysis and charts",
+      "imageUrl": "https://picsum.photos/seed/data/600/400",
+      "imageHint": "data visualization"
+    },
+    {
+      "id": "course-ai",
+      "description": "Artificial Intelligence concept",
+      "imageUrl": "https://picsum.photos/seed/ai/600/400",
+      "imageHint": "artificial intelligence"
+    },
+    {
+      "id": "instructor-1",
+      "description": "Professional instructor avatar",
+      "imageUrl": "https://picsum.photos/seed/instructor1/150/150",
+      "imageHint": "professional person"
+    },
+    {
+      "id": "event-live",
+      "description": "Live streaming event",
+      "imageUrl": "https://picsum.photos/seed/live/800/450",
+      "imageHint": "live stream"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from "react"
@@ -323,7 +324,7 @@ export default function RealTimeLivePage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] relative pb-20 space-y-12 text-left">
+    <div className="min-h-[calc(100vh-8rem)] relative pb-20 space-y-12 text-left px-2 sm:px-0">
       <div className="space-y-2 animate-in fade-in duration-500">
         <h1 className="text-3xl lg:text-4xl font-headline font-bold tracking-tight">Watch Party</h1>
         <p className="text-muted-foreground text-sm">Synchronized broadcast hubs for real-time learning.</p>
@@ -333,7 +334,7 @@ export default function RealTimeLivePage() {
         <div className="lg:col-span-2 space-y-8">
           <Card className="border-none shadow-2xl rounded-[2rem] overflow-hidden bg-white group cursor-pointer" onClick={() => setShowGoLiveModal(true)}>
             <div className="relative aspect-[16/7]">
-              <Image src="https://picsum.photos/seed/streaming/1200/500" alt="Live Hub" fill className="object-cover" />
+              <Image src="https://picsum.photos/seed/streaming/1200/500" alt="Live Hub" fill className="object-cover" data-ai-hint="streaming background" />
               <div className="absolute inset-0 bg-black/60" />
               <div className="absolute bottom-8 left-8 space-y-3">
                 <h2 className="text-2xl font-headline font-bold text-white">Start New Hub</h2>

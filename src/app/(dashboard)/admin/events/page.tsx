@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -128,7 +129,7 @@ export default function AdminEvents() {
   }
 
   return (
-    <div className="space-y-6 lg:space-y-10 animate-in fade-in duration-500 pb-24 text-left">
+    <div className="space-y-6 lg:space-y-10 animate-in fade-in duration-500 pb-24 text-left px-2 sm:px-0">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
           <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground tracking-tight">Broadcast Center</h1>
@@ -168,43 +169,45 @@ export default function AdminEvents() {
                    <Button variant="link" onClick={() => setIsCreateModalOpen(true)} className="text-primary font-bold">Create first broadcast</Button>
                 </Card>
               ) : (
-                sessions?.map((event: any) => (
-                  <Card key={event.id} className="border-none shadow-sm rounded-[24px] bg-white overflow-hidden group hover:shadow-md transition-all border border-slate-50">
-                    <div className="flex flex-col sm:flex-row">
-                      <div className={cn(
-                        "w-full sm:w-28 flex flex-col items-center justify-center p-6 shrink-0 transition-colors",
-                        event.status === "live" ? "bg-destructive text-white" : "bg-slate-50 text-slate-400 group-hover:bg-slate-100"
-                      )}>
-                        {event.status === "live" ? <Radio className="h-8 w-8 mb-2 animate-pulse" /> : <CalendarIcon className="h-8 w-8 mb-2" />}
-                        <span className="text-2xl font-headline font-bold leading-none">{format(new Date(event.playback?.lastUpdated || Date.now()), 'dd')}</span>
-                        <span className="text-[10px] uppercase font-bold tracking-widest mt-1">{format(new Date(event.playback?.lastUpdated || Date.now()), 'MMM')}</span>
-                      </div>
-                      
-                      <CardContent className="flex-1 p-6 flex flex-col xl:flex-row gap-4 items-start xl:items-center">
-                        <div className="flex-1 space-y-2 min-w-0">
-                          <h3 className="text-lg font-headline font-bold text-foreground leading-tight group-hover:text-primary transition-colors truncate">{event.name}</h3>
-                          <div className="flex items-center gap-4 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
-                            <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-primary" /> {format(new Date(event.playback?.lastUpdated || Date.now()), 'h:mm a')}</span>
-                            <span className="flex items-center gap-1.5"><LinkIcon className="h-3.5 w-3.5 text-primary" /> Feed Ready</span>
+                <div className="flex sm:flex-col gap-4 overflow-x-auto sm:overflow-x-visible pb-4 sm:pb-0 scrollbar-hide snap-x snap-mandatory">
+                  {sessions?.map((event: any) => (
+                    <Card key={event.id} className="min-w-[85vw] sm:min-w-0 snap-center border-none shadow-sm rounded-[24px] bg-white overflow-hidden group hover:shadow-md transition-all border border-slate-50">
+                      <div className="flex flex-col sm:flex-row">
+                        <div className={cn(
+                          "w-full sm:w-28 flex flex-col items-center justify-center p-6 shrink-0 transition-colors",
+                          event.status === "live" ? "bg-destructive text-white" : "bg-slate-50 text-slate-400 group-hover:bg-slate-100"
+                        )}>
+                          {event.status === "live" ? <Radio className="h-8 w-8 mb-2 animate-pulse" /> : <CalendarIcon className="h-8 w-8 mb-2" />}
+                          <span className="text-2xl font-headline font-bold leading-none">{format(new Date(event.playback?.lastUpdated || Date.now()), 'dd')}</span>
+                          <span className="text-[10px] uppercase font-bold tracking-widest mt-1">{format(new Date(event.playback?.lastUpdated || Date.now()), 'MMM')}</span>
+                        </div>
+                        
+                        <CardContent className="flex-1 p-6 flex flex-col xl:flex-row gap-4 items-start xl:items-center">
+                          <div className="flex-1 space-y-2 min-w-0">
+                            <h3 className="text-lg font-headline font-bold text-foreground leading-tight group-hover:text-primary transition-colors truncate">{event.name}</h3>
+                            <div className="flex items-center gap-4 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                              <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-primary" /> {format(new Date(event.playback?.lastUpdated || Date.now()), 'h:mm a')}</span>
+                              <span className="flex items-center gap-1.5"><LinkIcon className="h-3.5 w-3.5 text-primary" /> Feed Ready</span>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 pt-2 xl:pt-0">
-                          <Button size="sm" variant={event.status === "live" ? "destructive" : "outline"} className="rounded-xl font-bold h-10 px-6">
-                            {event.status === "live" ? "Monitor" : "Setup"}
-                          </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl bg-slate-50"><MoreVertical className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuItem onClick={() => handleDeleteSession(event.id)} className="text-destructive font-bold"><Trash2 className="h-4 w-4 mr-2" /> Delete</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </CardContent>
-                    </div>
-                  </Card>
-                ))
+                          <div className="flex items-center gap-2 pt-2 xl:pt-0">
+                            <Button size="sm" variant={event.status === "live" ? "destructive" : "outline"} className="rounded-xl font-bold h-10 px-6">
+                              {event.status === "live" ? "Monitor" : "Setup"}
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl bg-slate-50"><MoreVertical className="h-4 w-4" /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="rounded-xl">
+                                <DropdownMenuItem onClick={() => handleDeleteSession(event.id)} className="text-destructive font-bold"><Trash2 className="h-4 w-4 mr-2" /> Delete</DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </CardContent>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
               )}
             </TabsContent>
           </Tabs>

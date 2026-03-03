@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -6,7 +5,6 @@ import { useParams, useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { 
   Play, 
   FileText, 
@@ -17,35 +15,38 @@ import {
   Maximize2,
   Send,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  RotateCcw
 } from "lucide-react"
 import Link from "next/link"
 
 const mockLesson = {
   id: "1",
   title: "Building Real-time Dashboards",
-  type: "sandbox", // video, document, sandbox
-  duration: 20, // minutes
+  type: "sandbox", 
+  duration: 20, 
   description: "In this interactive lesson, you'll build a live donation tracker for a local charity using Next.js Server Actions.",
-  instructions: "1. Create a new Server Action in `actions.ts`\n2. Use `revalidatePath` to update the UI\n3. Implement a optimistic UI update for the donation total.",
+  instructions: "1. Create a new Server Action in `actions.ts`\n2. Use `revalidatePath` to update the UI\n3. Implement an optimistic UI update for the donation total.",
   videoUrl: "https://player.vimeo.com/video/123456789",
 }
+
+const initialCode = "// Write your code here...\n\nexport async function submitDonation(amount: number) {\n  'use server';\n  // TODO: Implement action\n}"
 
 export default function LessonViewer() {
   const params = useParams()
   const router = useRouter()
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
-  const [code, setCode] = React.useState("// Write your code here...\n\nexport async function submitDonation(amount: number) {\n  'use server';\n  // TODO: Implement action\n}")
+  const [code, setCode] = React.useState(initialCode)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isCompleted, setIsCompleted] = React.useState(false)
 
   React.useEffect(() => {
-    if (mockLesson.type !== 'sandbox' || timeLeft <= 0) return
+    if (mockLesson.type !== 'sandbox' || timeLeft <= 0 || isCompleted) return
     const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1)
+      setTimeLeft((prev) => Math.max(0, prev - 1))
     }, 1000)
     return () => clearInterval(timer)
-  }, [timeLeft])
+  }, [timeLeft, isCompleted])
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -55,10 +56,17 @@ export default function LessonViewer() {
 
   const handleSubmit = () => {
     setIsSubmitting(true)
+    // Simulated test run
     setTimeout(() => {
       setIsSubmitting(false)
       setIsCompleted(true)
     }, 2000)
+  }
+
+  const handleReset = () => {
+    setCode(initialCode)
+    setIsCompleted(false)
+    setTimeLeft(mockLesson.duration * 60)
   }
 
   return (
@@ -75,12 +83,12 @@ export default function LessonViewer() {
           </div>
         </div>
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 text-primary font-code font-bold text-xl bg-primary/5 px-4 py-2 rounded-xl">
+          <div className="flex items-center gap-2 text-primary font-code font-bold text-xl bg-primary/5 px-4 py-2 rounded-xl border border-primary/10">
             <Clock className="h-5 w-5" />
             {formatTime(timeLeft)}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl">Previous</Button>
+            <Button variant="outline" className="rounded-xl" onClick={handleReset}><RotateCcw className="h-4 w-4 mr-2" /> Reset</Button>
             <Button className="rounded-xl px-6 gap-2">Next Lesson <ArrowRight className="h-4 w-4" /></Button>
           </div>
         </div>
@@ -104,7 +112,7 @@ export default function LessonViewer() {
                 {mockLesson.description}
               </p>
               <h4 className="font-headline font-bold text-foreground mt-6 mb-2">Step-by-Step</h4>
-              <pre className="bg-background/50 p-4 rounded-xl font-body whitespace-pre-wrap border border-border/50">
+              <pre className="bg-background/50 p-4 rounded-xl font-body whitespace-pre-wrap border border-border/50 text-sm">
                 {mockLesson.instructions}
               </pre>
             </div>
@@ -140,14 +148,17 @@ export default function LessonViewer() {
               onChange={(e) => setCode(e.target.value)}
               className="flex-1 bg-transparent text-white p-6 font-code text-sm outline-none resize-none selection:bg-primary/30"
               spellCheck={false}
+              placeholder="// Type your solution here..."
             />
             
             <div className="h-32 bg-black/40 border-t border-white/5 p-4 font-code text-[11px] overflow-y-auto">
               <div className="text-primary font-bold mb-2">OUTPUT CONSOLE</div>
-              {isCompleted ? (
-                <div className="text-green-400">✓ All tests passed! Donation action successfully implemented.</div>
+              {isSubmitting ? (
+                <div className="text-white/40 animate-pulse">Running tests on your server action...</div>
+              ) : isCompleted ? (
+                <div className="text-green-400">✓ All tests passed! Donation action successfully implemented and optimistic updates verified.</div>
               ) : (
-                <div className="text-white/60">Waiting for submission...</div>
+                <div className="text-white/60">Ready. Click "Run Sandbox" to test your code.</div>
               )}
             </div>
           </CardContent>

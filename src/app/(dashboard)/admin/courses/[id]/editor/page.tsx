@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -19,7 +18,8 @@ import {
   ArrowLeft,
   X,
   Loader2,
-  Trash2
+  Trash2,
+  BookOpen
 } from "lucide-react"
 import Link from "next/link"
 import { generateModuleContent } from "@/ai/flows/admin-content-generation-flow"
@@ -34,8 +34,8 @@ type Module = {
 
 export default function CourseModuleEditor() {
   const [modules, setModules] = React.useState<Module[]>([
-    { id: '1', title: 'Welcome to the Course', type: 'video' },
-    { id: '2', title: 'Curriculum Foundations', type: 'document' },
+    { id: '1', title: 'Welcome to the Course', type: 'video', description: "Getting started with our mission." },
+    { id: '2', title: 'Curriculum Foundations', type: 'document', description: "Deep dive into the core concepts." },
   ])
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | null>('1')
@@ -44,7 +44,8 @@ export default function CourseModuleEditor() {
     const newModule: Module = {
       id: Math.random().toString(36).substr(2, 9),
       title: `New ${type.charAt(0).toUpperCase() + type.slice(1)} Module`,
-      type
+      type,
+      description: ""
     }
     setModules([...modules, newModule])
     setSelectedModuleId(newModule.id)
@@ -53,6 +54,11 @@ export default function CourseModuleEditor() {
   const handleRemoveModule = (id: string) => {
     setModules(modules.filter(m => m.id !== id))
     if (selectedModuleId === id) setSelectedModuleId(null)
+  }
+
+  const handleUpdateDescription = (val: string) => {
+    if (!selectedModuleId) return
+    setModules(modules.map(m => m.id === selectedModuleId ? { ...m, description: val } : m))
   }
 
   const handleGenerateAI = async () => {
@@ -68,15 +74,12 @@ export default function CourseModuleEditor() {
         difficultyLevel: "intermediate"
       })
 
-      // In a real app, you'd update the specific fields
+      handleUpdateDescription(result.description)
       toast({
         title: "AI Suggestion Generated",
         description: "Review and apply the generated content below.",
       })
       
-      // Simulating setting the description
-      setModules(modules.map(m => m.id === selectedModuleId ? { ...m, description: result.description } : m))
-
     } catch (error) {
       toast({
         title: "Generation Failed",
@@ -86,6 +89,13 @@ export default function CourseModuleEditor() {
     } finally {
       setIsGenerating(false)
     }
+  }
+
+  const handleSave = () => {
+    toast({
+      title: "Changes Saved",
+      description: "Your course curriculum has been updated successfully.",
+    })
   }
 
   const activeModule = modules.find(m => m.id === selectedModuleId)
@@ -104,7 +114,7 @@ export default function CourseModuleEditor() {
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl bg-white border-none shadow-sm">Preview</Button>
-          <Button className="rounded-xl gap-2 h-11 px-6 font-bold">
+          <Button onClick={handleSave} className="rounded-xl gap-2 h-11 px-6 font-bold">
             <Save className="h-5 w-5" /> Save Changes
           </Button>
         </div>
@@ -217,7 +227,7 @@ export default function CourseModuleEditor() {
                     <div className="space-y-2">
                       <Label className="font-headline font-bold text-foreground">Module Title</Label>
                       <Input 
-                        value={activeModule?.title} 
+                        value={activeModule?.title || ""} 
                         onChange={(e) => setModules(modules.map(m => m.id === selectedModuleId ? { ...m, title: e.target.value } : m))}
                         className="rounded-xl border-background bg-background/30 focus:bg-white transition-all h-12"
                       />
@@ -229,6 +239,7 @@ export default function CourseModuleEditor() {
                         className="w-full min-h-[200px] p-4 rounded-xl border border-background bg-background/30 focus:bg-white transition-all outline-none focus:ring-1 focus:ring-primary font-body text-lg"
                         placeholder="Explain what learners will experience in this module..."
                         value={activeModule?.description || ""}
+                        onChange={(e) => handleUpdateDescription(e.target.value)}
                         readOnly={isGenerating}
                       />
                     </div>

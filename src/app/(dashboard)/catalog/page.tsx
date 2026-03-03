@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -52,7 +51,7 @@ const courses = [
     type: "Self-Paced",
     category: "AI",
     enrolled: false,
-    image: "https://picsum.photos/seed/ethics/600/400"
+    image: "https://picsum.photos/seed/ai/600/400"
   },
   {
     id: "4",
@@ -65,6 +64,18 @@ const courses = [
     category: "Backend",
     enrolled: false,
     image: "https://picsum.photos/seed/rails/600/400"
+  },
+  {
+    id: "5",
+    title: "Cloud Infrastructure for Non-Profits",
+    description: "Scale your impact with secure and affordable cloud architectures.",
+    instructor: "Michael Chen",
+    duration: "14 Hours",
+    lessons: 10,
+    type: "Self-Paced",
+    category: "Backend",
+    enrolled: false,
+    image: "https://picsum.photos/seed/cloud/600/400"
   }
 ]
 

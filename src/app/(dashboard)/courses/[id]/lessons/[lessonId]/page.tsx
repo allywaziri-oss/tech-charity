@@ -336,7 +336,7 @@ export default function LessonViewer() {
                     </div>
                   </div>
                 )}
-              </div>
+              </TabsContent>
             </div>
           </Tabs>
         </div>

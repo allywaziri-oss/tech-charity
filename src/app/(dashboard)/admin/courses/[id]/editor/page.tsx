@@ -122,6 +122,27 @@ export default function CourseModuleEditor() {
     setSelectedModuleId(newModule.id)
   }
 
+  const handleMoveModule = (idx: number, direction: 'up' | 'down') => {
+    const newModules = [...modules]
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1
+    if (targetIdx < 0 || targetIdx >= newModules.length) return
+    [newModules[idx], newModules[targetIdx]] = [newModules[targetIdx], newModules[idx]]
+    setModules(newModules)
+  }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || !activeModule) return
+    const newResources: Resource[] = Array.from(files).map(f => ({
+      id: Math.random().toString(36).substr(2, 9),
+      name: f.name,
+      type: f.type,
+      size: (f.size / 1024 / 1024).toFixed(1) + 'MB'
+    }))
+    handleUpdateModule(activeModule.id, { resources: [...activeModule.resources, ...newResources] })
+    toast({ title: "Resources Added", description: `${newResources.length} files attached.` })
+  }
+
   const handleAddQuiz = () => {
     if (!activeModule) return
     const newQuiz: Quiz = {
@@ -160,6 +181,27 @@ export default function CourseModuleEditor() {
 
   const handleSave = () => {
     toast({ title: "Curriculum Saved", description: "All changes have been synced to the database." })
+  }
+
+  const handleGenerate = async () => {
+    if (!activeModule) return
+    setIsGenerating(true)
+    try {
+      const result = await generateModuleContent({
+        moduleTitle: activeModule.title,
+        moduleType: activeModule.type,
+        keywords: courseInfo.category,
+        difficultyLevel: activeModule.difficulty
+      })
+      handleUpdateModule(activeModule.id, {
+        description: result.description + "\n\nLearning Objectives:\n" + result.learningObjectives.join("\n"),
+      })
+      toast({ title: "Content Generated", description: "AI has enhanced your module description." })
+    } catch (err) {
+      toast({ title: "Generation Failed", description: "Could not connect to AI service.", variant: "destructive" })
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   return (
@@ -214,12 +256,17 @@ export default function CourseModuleEditor() {
                       <p className="text-sm font-bold truncate">{mod.title}</p>
                       <p className="text-[10px] text-muted-foreground uppercase">{mod.type}</p>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={(e) => {
-                      e.stopPropagation();
-                      setModules(modules.filter(m => m.id !== mod.id));
-                    }}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleMoveModule(idx, 'up'); }}>
+                        <ChevronUp className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleMoveModule(idx, 'down'); }}>
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setModules(modules.filter(m => m.id !== mod.id)); }}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -238,11 +285,26 @@ export default function CourseModuleEditor() {
                 <TabsList className="w-full justify-start bg-background/50 p-1 h-14 px-6 border-b rounded-none">
                   <TabsTrigger value="content" className="rounded-xl px-6">Lesson Content</TabsTrigger>
                   <TabsTrigger value="quizzes" className="rounded-xl px-6">Quiz Pools</TabsTrigger>
+                  <TabsTrigger value="resources" className="rounded-xl px-6">Resources</TabsTrigger>
                   <TabsTrigger value="settings" className="rounded-xl px-6">Advanced</TabsTrigger>
                 </TabsList>
                 
                 <div className="p-6 lg:p-8">
                   <TabsContent value="content" className="space-y-6 mt-0">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h2 className="text-2xl font-headline font-bold">Module Composition</h2>
+                        <p className="text-sm text-muted-foreground">Draft your educational material and lab steps.</p>
+                      </div>
+                      <Button 
+                        onClick={handleGenerate} 
+                        disabled={isGenerating}
+                        className="rounded-xl bg-primary/10 text-primary border-none hover:bg-primary/20 gap-2 font-bold shadow-none"
+                      >
+                        {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} AI Assistant
+                      </Button>
+                    </div>
+                    
                     <div className="space-y-4">
                       <Label className="font-bold text-lg">Module Title</Label>
                       <Input 
@@ -336,6 +398,54 @@ export default function CourseModuleEditor() {
                     </div>
                   </TabsContent>
 
+                  <TabsContent value="resources" className="space-y-6 mt-0">
+                    <h3 className="font-headline font-bold text-xl">Downloadable Resources</h3>
+                    <div 
+                      className="border-2 border-dashed rounded-3xl p-12 text-center bg-background/10 hover:bg-background/20 transition-all cursor-pointer group"
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        const files = e.dataTransfer.files
+                        if (files.length > 0 && activeModule) {
+                          const newResources: Resource[] = Array.from(files).map(f => ({
+                            id: Math.random().toString(36).substr(2, 9),
+                            name: f.name,
+                            type: f.type,
+                            size: (f.size / 1024 / 1024).toFixed(1) + 'MB'
+                          }))
+                          handleUpdateModule(activeModule.id, { resources: [...activeModule.resources, ...newResources] })
+                        }
+                      }}
+                    >
+                      <input type="file" multiple hidden ref={fileInputRef} onChange={handleFileUpload} />
+                      <UploadCloud className="h-12 w-12 text-primary/40 mx-auto mb-4 group-hover:scale-110 transition-transform" />
+                      <p className="font-bold">Click or drag files here to upload</p>
+                      <p className="text-xs text-muted-foreground mt-1">PDF, DOCX, ZIP (Max 50MB)</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {activeModule.resources.map((res) => (
+                        <div key={res.id} className="p-4 rounded-xl border bg-white flex items-center justify-between group">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-primary/5 flex items-center justify-center">
+                              <FileText className="h-5 w-5 text-primary" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold truncate max-w-[150px]">{res.name}</p>
+                              <p className="text-[10px] text-muted-foreground uppercase">{res.size}</p>
+                            </div>
+                          </div>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => {
+                            handleUpdateModule(activeModule.id, { resources: activeModule.resources.filter(r => r.id !== res.id) })
+                          }}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </TabsContent>
+
                   <TabsContent value="settings" className="space-y-6 mt-0">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
@@ -358,6 +468,17 @@ export default function CourseModuleEditor() {
                           className="rounded-xl h-11"
                         />
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-6 rounded-2xl border bg-primary/5">
+                      <div className="space-y-1">
+                        <Label className="text-base font-bold">Draft Mode</Label>
+                        <p className="text-xs text-muted-foreground">Draft modules are hidden from students.</p>
+                      </div>
+                      <Switch 
+                        checked={activeModule.isDraft} 
+                        onCheckedChange={(val) => handleUpdateModule(selectedModuleId, { isDraft: val })} 
+                      />
                     </div>
                   </TabsContent>
                 </div>

@@ -30,7 +30,8 @@ import {
   BookOpen,
   Maximize,
   Settings,
-  Subtitles
+  Subtitles,
+  FileText
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
@@ -43,20 +44,8 @@ const mockLesson = {
   type: "video", // video, document, sandbox
   duration: 20, 
   videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
-  sections: [
-    {
-      id: "sec1",
-      title: "Architecture & Data Flow",
-      content: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates. This deep dive covers everything from database invalidation to client-side state transitions.",
-      labTask: "Review the system architecture and initialize the environment."
-    },
-    {
-      id: "sec2",
-      title: "Implementing Server Actions",
-      content: "Define a Server Action for data mutations in actions.ts. Server Actions are a core part of Next.js 15, allowing for seamless data mutations without manual API endpoint creation.",
-      labTask: "Configure the Server Action logic in the editor."
-    }
-  ],
+  content: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates. This deep dive covers everything from database invalidation to client-side state transitions.",
+  labTask: "Review the system architecture and initialize the environment.",
   quizPools: [
     {
       id: "Alpha Pool",
@@ -73,7 +62,6 @@ export default function LessonViewer() {
   const [isStarted, setIsStarted] = React.useState(false)
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
   const [isCompleted, setIsCompleted] = React.useState(false)
-  const [currentSectionIndex, setCurrentSectionIndex] = React.useState(0)
   const [quizUnlocked, setQuizUnlocked] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState("instructions")
   
@@ -83,16 +71,10 @@ export default function LessonViewer() {
   const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, number>>({})
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   
-  // Progress Checklist
-  const [checklist, setChecklist] = React.useState(
-    mockLesson.sections.map((sec, idx) => ({ id: idx, text: sec.labTask, completed: false }))
-  )
+  // Progress Logic
+  const [labCompleted, setLabCompleted] = React.useState(false)
 
-  const isChecklistComplete = checklist.every(item => item.completed)
   const currentPool = mockLesson.quizPools[currentPoolIndex % mockLesson.quizPools.length]
-  const poolsRemaining = mockLesson.quizPools.length - (currentPoolIndex + 1)
-  const currentSection = mockLesson.sections[currentSectionIndex]
-  const isLastSection = currentSectionIndex === mockLesson.sections.length - 1
 
   React.useEffect(() => {
     setMounted(true)
@@ -112,26 +94,13 @@ export default function LessonViewer() {
 
   const handleStart = () => {
     setIsStarted(true)
-    toast({ title: "Focus Mode Active", description: "Your session timer has started." })
-  }
-
-  const completeStep = (index: number) => {
-    setChecklist(prev => prev.map(item => item.id === index ? { ...item, completed: true } : item))
-  }
-
-  const handleNextSection = () => {
-    completeStep(currentSectionIndex)
-    if (!isLastSection) {
-      setCurrentSectionIndex(prev => prev + 1)
-    } else {
-      toast({ title: "Content Finished", description: "Complete lab tasks to unlock the quiz." })
-    }
+    toast({ title: "Session Initialized", description: "Learning environment is now active." })
   }
 
   const handleUnlockQuiz = () => {
     setQuizUnlocked(true)
     setActiveTab("quiz")
-    toast({ title: "Quiz Unlocked", description: "Good luck with the assessment!" })
+    toast({ title: "Assessment Unlocked", description: "Good luck with your verification!" })
   }
 
   const handleQuizSubmit = () => {
@@ -160,15 +129,15 @@ export default function LessonViewer() {
           <Card className="max-w-md w-full border-none shadow-2xl rounded-3xl overflow-hidden">
             <CardHeader className="text-center bg-primary/5 p-10">
               <Zap className="h-16 w-16 text-primary mx-auto mb-6 animate-pulse" />
-              <CardTitle className="text-3xl font-headline">Deep Learning Session</CardTitle>
+              <CardTitle className="text-3xl font-headline">Deep Focus Session</CardTitle>
               <CardDescription>Estimated Time: {mockLesson.duration} Minutes</CardDescription>
             </CardHeader>
             <CardContent className="p-10 text-center space-y-6">
               <p className="text-muted-foreground leading-relaxed">
-                Complete all laboratory tasks to unlock the module quiz. A perfect score is required to unlock the next session.
+                Complete the following module material to unlock your proficiency assessment.
               </p>
               <Button onClick={handleStart} className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20">
-                <Play className="h-5 w-5 mr-2 fill-current" /> Initialize Session
+                <Play className="h-5 w-5 mr-2 fill-current" /> Begin Lesson
               </Button>
             </CardContent>
           </Card>
@@ -199,7 +168,7 @@ export default function LessonViewer() {
             asChild={isCompleted}
           >
             {isCompleted ? (
-              <Link href={`/courses/1/evaluation`}>Next Module <ArrowRight className="h-4 w-4 ml-2" /></Link>
+              <Link href={`/courses/1/evaluation`}>Continue <ArrowRight className="h-4 w-4 ml-2" /></Link>
             ) : (
               <span className="flex items-center gap-2"><Lock className="h-3 w-3" /> Locked</span>
             )}
@@ -208,11 +177,14 @@ export default function LessonViewer() {
       </header>
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-        {/* Study Pane */}
-        <div className="flex-1 flex flex-col border-r bg-white min-h-0 relative overflow-hidden">
+        {/* Study Pane - Conditionally adjusts width if sandbox is hidden */}
+        <div className={cn(
+          "flex flex-col border-r bg-white min-h-0 relative overflow-hidden transition-all duration-500",
+          mockLesson.type === 'sandbox' ? "flex-1" : "w-full"
+        )}>
           <Tabs value={activeTab} onValueChange={(val) => {
             if (val === "quiz" && !quizUnlocked) {
-              toast({ title: "Access Denied", description: "Complete the tasks to unlock the quiz.", variant: "destructive" })
+              toast({ title: "Access Denied", description: "Complete the content to unlock assessment.", variant: "destructive" })
               return
             }
             setActiveTab(val)
@@ -220,77 +192,103 @@ export default function LessonViewer() {
             <div className="px-6 pt-6 shrink-0 bg-white z-10">
               <TabsList className="bg-slate-100 p-1 rounded-xl h-12 w-full sm:w-auto">
                 <TabsTrigger value="instructions" className="flex-1 sm:flex-none rounded-lg px-8 text-sm gap-2">
-                  <BookOpen className="h-3 w-3" /> Study Material
+                  <BookOpen className="h-3 w-3" /> Material
                 </TabsTrigger>
                 <TabsTrigger value="quiz" disabled={!quizUnlocked} className="flex-1 sm:flex-none rounded-lg px-8 text-sm gap-2">
-                  {!quizUnlocked ? <Lock className="h-3 w-3" /> : <HelpCircle className="h-3 w-3" />} Module Quiz
+                  {!quizUnlocked ? <Lock className="h-3 w-3" /> : <HelpCircle className="h-3 w-3" />} Proficiency Quiz
                 </TabsTrigger>
               </TabsList>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar relative">
               <TabsContent value="instructions" className="p-0 space-y-0 mt-0 pb-24 h-full">
-                {mockLesson.type === 'video' && mockLesson.videoUrl && (
-                  <div className="w-full bg-black aspect-video relative group">
-                    <video 
-                      className="w-full h-full object-contain" 
-                      controls 
-                      src={mockLesson.videoUrl}
-                    >
-                      <track kind="captions" srcLang="en" label="English" />
-                    </video>
-                    {/* Overlay simulation for custom controls if needed */}
-                    <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md text-white border-none"><Subtitles className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md text-white border-none"><Settings className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md text-white border-none"><Maximize className="h-4 w-4" /></Button>
+                
+                {/* VIDEO ONLY VIEW */}
+                {mockLesson.type === 'video' && (
+                  <div className="flex flex-col h-full">
+                    <div className="w-full bg-black aspect-video relative group shrink-0">
+                      <video 
+                        className="w-full h-full object-contain" 
+                        controls 
+                        src={mockLesson.videoUrl}
+                      >
+                        <track kind="captions" srcLang="en" label="English" />
+                      </video>
+                      <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md text-white border-none"><Maximize className="h-4 w-4" /></Button>
+                      </div>
+                    </div>
+                    <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+                      <div className="flex items-center gap-3">
+                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-bold uppercase tracking-widest">Video Module</Badge>
+                      </div>
+                      <h3 className="text-2xl sm:text-3xl font-headline font-bold">{mockLesson.title}</h3>
+                      <p className="text-lg text-muted-foreground leading-relaxed font-body">{mockLesson.content}</p>
+                      <div className="pt-8">
+                        <Button onClick={handleUnlockQuiz} className="w-full h-14 rounded-2xl font-bold text-lg gap-2 shadow-xl shadow-primary/20">
+                          Complete & Take Quiz <ArrowRight className="h-5 w-5" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 )}
-                
-                <div className="p-6 sm:p-8 space-y-6">
-                  <div className="flex items-center justify-between">
-                    <Badge className="bg-primary/10 text-primary border-none text-[10px] font-bold uppercase tracking-widest">
-                      Section {currentSectionIndex + 1} of {mockLesson.sections.length}
-                    </Badge>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-headline font-bold">{currentSection.title}</h3>
-                  <p className="text-base text-muted-foreground leading-relaxed">{currentSection.content}</p>
-                  
-                  <div className="bg-slate-50 p-6 rounded-2xl border border-dashed border-slate-300">
-                    <h4 className="font-headline font-bold text-primary flex items-center gap-2 mb-4">
-                      <Terminal className="h-4 w-4" /> Lab Task
-                    </h4>
-                    <p className="text-sm font-medium text-slate-700">{currentSection.labTask}</p>
-                  </div>
 
-                  <div className="pt-6">
-                    {!isLastSection ? (
-                      <Button onClick={handleNextSection} className="w-full h-14 rounded-2xl font-bold text-lg gap-2">
-                        Complete & Next Section <ArrowRight className="h-5 w-5" />
-                      </Button>
-                    ) : !quizUnlocked ? (
+                {/* DOCUMENT ONLY VIEW */}
+                {mockLesson.type === 'document' && (
+                  <div className="max-w-4xl mx-auto p-8 lg:p-12 space-y-10">
+                    <div className="space-y-4">
+                      <Badge className="bg-primary/10 text-primary border-none text-[10px] font-bold uppercase tracking-widest">Document Module</Badge>
+                      <h2 className="text-4xl font-headline font-bold text-slate-900">{mockLesson.title}</h2>
+                    </div>
+                    <div className="prose prose-slate max-w-none text-lg leading-loose text-slate-700 font-body space-y-8">
+                      {mockLesson.content.split('\n\n').map((para, i) => (
+                        <p key={i}>{para}</p>
+                      ))}
+                    </div>
+                    <div className="pt-12 border-t">
+                       <Button onClick={handleUnlockQuiz} className="w-full h-14 rounded-2xl font-bold text-lg gap-2 shadow-xl shadow-primary/20">
+                          Finished Reading? Start Quiz <ArrowRight className="h-5 w-5" />
+                        </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* SANDBOX INSTRUCTIONS VIEW */}
+                {mockLesson.type === 'sandbox' && (
+                  <div className="p-6 sm:p-8 space-y-8">
+                    <div className="flex items-center justify-between">
+                      <Badge className="bg-primary/10 text-primary border-none text-[10px] font-bold uppercase tracking-widest">
+                        Lab Environment
+                      </Badge>
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-headline font-bold">{mockLesson.title}</h3>
+                    <p className="text-base text-muted-foreground leading-relaxed">{mockLesson.content}</p>
+                    
+                    <div className="bg-slate-50 p-6 rounded-2xl border border-dashed border-slate-300">
+                      <h4 className="font-headline font-bold text-primary flex items-center gap-2 mb-4">
+                        <Terminal className="h-4 w-4" /> Lab Task
+                      </h4>
+                      <p className="text-sm font-medium text-slate-700">{mockLesson.labTask}</p>
+                    </div>
+
+                    <div className="pt-6">
                       <Button 
                         onClick={handleUnlockQuiz} 
-                        disabled={!isChecklistComplete}
-                        className={cn("w-full h-14 rounded-2xl font-bold text-lg gap-2 shadow-xl", !isChecklistComplete && "opacity-50")}
+                        disabled={!labCompleted}
+                        className={cn("w-full h-14 rounded-2xl font-bold text-lg gap-2 shadow-xl", !labCompleted && "opacity-50")}
                       >
-                        {isChecklistComplete ? "Finish Content & Take Quiz" : "Complete Laboratory to Unlock Quiz"}
+                        {labCompleted ? "Lab Verified: Take Quiz" : "Complete Workspace Tasks to Continue"}
                       </Button>
-                    ) : (
-                      <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl text-center">
-                        <p className="text-primary font-bold">Module Content Finished. Head to the Quiz tab.</p>
-                      </div>
-                    )}
+                    </div>
                   </div>
-                </div>
+                )}
               </TabsContent>
 
-              <TabsContent value="quiz" className="p-6 sm:p-8 mt-0 pb-20">
+              <TabsContent value="quiz" className="p-6 sm:p-8 mt-0 pb-20 max-w-4xl mx-auto">
                 {!quizResult ? (
                   <div className="space-y-8 animate-in slide-in-from-right duration-300">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xl font-headline font-bold">{currentPool.id}</h3>
+                      <h3 className="text-xl font-headline font-bold">{currentPool.id} Assessment</h3>
                     </div>
                     {currentPool.questions.map((q, idx) => (
                       <div key={q.id} className="space-y-4 p-6 bg-slate-50 rounded-2xl border">
@@ -315,7 +313,7 @@ export default function LessonViewer() {
                       <div className="space-y-6">
                          <Trophy className="h-20 w-20 text-primary mx-auto" />
                          <h3 className="text-3xl font-headline font-bold">Proficiency Confirmed!</h3>
-                         <p className="text-muted-foreground">Your score: 100%</p>
+                         <p className="text-muted-foreground">You have mastered this module.</p>
                       </div>
                     ) : (
                       <div className="space-y-6">
@@ -329,7 +327,7 @@ export default function LessonViewer() {
                             </div>
                           ))}
                         </div>
-                        <Button onClick={() => setQuizResult(null)} className="w-full rounded-2xl">Retry Quiz Pool</Button>
+                        <Button onClick={() => setQuizResult(null)} className="w-full rounded-2xl">Retry Assessment</Button>
                       </div>
                     )}
                   </div>
@@ -339,30 +337,32 @@ export default function LessonViewer() {
           </Tabs>
         </div>
 
-        {/* Sandbox Pane */}
-        <div className="flex-1 flex flex-col bg-[#1e1e1e] min-h-0 relative">
-          <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5 shrink-0">
-             <div className="flex gap-2">
-                <div className="h-3 w-3 rounded-full bg-red-500/30" />
-                <div className="h-3 w-3 rounded-full bg-yellow-500/30" />
-                <div className="h-3 w-3 rounded-full bg-green-500/30" />
-             </div>
-             <Badge variant="outline" className="border-white/10 text-white/40 font-code text-[10px]">workspace.ts</Badge>
+        {/* Sandbox Pane - ONLY VISIBLE FOR SANDBOX TYPE */}
+        {mockLesson.type === 'sandbox' && (
+          <div className="flex-1 flex flex-col bg-[#1e1e1e] min-h-0 relative animate-in slide-in-from-right duration-700">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5 shrink-0">
+               <div className="flex gap-2">
+                  <div className="h-3 w-3 rounded-full bg-red-500/30" />
+                  <div className="h-3 w-3 rounded-full bg-yellow-500/30" />
+                  <div className="h-3 w-3 rounded-full bg-green-500/30" />
+               </div>
+               <Badge variant="outline" className="border-white/10 text-white/40 font-code text-[10px]">workspace.ts</Badge>
+            </div>
+            <textarea
+              className="flex-1 w-full bg-transparent text-white p-6 sm:p-8 font-code text-sm outline-none resize-none custom-scrollbar-dark"
+              spellCheck={false}
+              defaultValue={`// Lab environment initialized...\nexport async function runTask() {\n  console.log("Ready for execution");\n}`}
+            />
+            <div className="p-4 bg-[#252526] border-t border-white/5 flex justify-end">
+               <Button onClick={() => {
+                  setLabCompleted(true);
+                  toast({ title: "Verification Success", description: "Module ready for quiz." });
+               }} className="rounded-xl h-11 px-6 gap-2">
+                  <Sparkles className="h-4 w-4" /> Execute Lab
+               </Button>
+            </div>
           </div>
-          <textarea
-            className="flex-1 w-full bg-transparent text-white p-6 sm:p-8 font-code text-sm outline-none resize-none custom-scrollbar-dark"
-            spellCheck={false}
-            defaultValue={`// Lab environment initialized...\nexport async function runTask() {\n  console.log("Ready for execution");\n}`}
-          />
-          <div className="p-4 bg-[#252526] border-t border-white/5 flex justify-end">
-             <Button onClick={() => {
-                completeStep(currentSectionIndex);
-                toast({ title: "Lab Executed", description: "Progress recorded." });
-             }} className="rounded-xl h-11 px-6 gap-2">
-                <Sparkles className="h-4 w-4" /> Execute Lab
-             </Button>
-          </div>
-        </div>
+        )}
       </div>
 
       <style jsx global>{`

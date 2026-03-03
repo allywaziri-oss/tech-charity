@@ -189,6 +189,15 @@ export default function CourseModuleEditor() {
     toast({ title: "Thumbnail Updated", description: "Image preview has been generated." })
   }
 
+  const handleThumbnailDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    const file = e.dataTransfer.files?.[0]
+    if (file && file.type.startsWith('image/')) {
+      setCourseInfo({ ...courseInfo, thumbnail: URL.createObjectURL(file) })
+      toast({ title: "Thumbnail Updated", description: "Image dropped successfully." })
+    }
+  }
+
   const handleSave = () => {
     toast({ title: "Curriculum Saved", description: "All changes have been synced to the database." })
   }
@@ -684,6 +693,8 @@ export default function CourseModuleEditor() {
                         <div 
                           className="relative aspect-video rounded-3xl overflow-hidden border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center cursor-pointer group hover:bg-slate-100 transition-colors"
                           onClick={() => thumbnailInputRef.current?.click()}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={handleThumbnailDrop}
                         >
                           <input type="file" hidden ref={thumbnailInputRef} onChange={handleThumbnailUpload} accept="image/*" />
                           {courseInfo.thumbnail ? (

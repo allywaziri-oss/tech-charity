@@ -31,6 +31,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 type Audience = {
   id: string
@@ -64,10 +65,9 @@ export default function AudienceManagement() {
   const [audiences, setAudiences] = React.useState(initialAudiences)
   const [users, setUsers] = React.useState(initialUsers)
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [selectedAudiences, setSelectedAudiences] = React.useState<string[]>([])
 
   const handleAddAudience = () => {
-    toast({ title: "Module Locked", description: "Audience creation logic would connect to your backend here." })
+    toast({ title: "Feature Pending", description: "Audience creation logic would connect to your database here." })
   }
 
   const toggleUserAudience = (userId: string, audienceName: string) => {
@@ -82,6 +82,11 @@ export default function AudienceManagement() {
       return u
     }))
   }
+
+  const filteredUsers = users.filter(u => 
+    u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    u.email.toLowerCase().includes(searchQuery.toLowerCase())
+  )
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -175,7 +180,7 @@ export default function AudienceManagement() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
-                    {users.map((user) => (
+                    {filteredUsers.map((user) => (
                       <tr key={user.id} className="hover:bg-slate-50/30 transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">

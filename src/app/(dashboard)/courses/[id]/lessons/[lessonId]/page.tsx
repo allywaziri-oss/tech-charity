@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -5,20 +6,22 @@ import { useParams, useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
 import { 
   Play, 
-  FileText, 
   Terminal, 
   Clock, 
   ArrowLeft, 
-  ArrowRight,
-  Maximize2,
-  Send,
+  ArrowRight, 
+  CheckCircle2, 
+  Sparkles, 
+  Zap,
+  HelpCircle,
+  Trophy,
   Loader2,
-  CheckCircle2,
-  RotateCcw,
-  Sparkles,
-  Zap
+  FileText
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
@@ -26,42 +29,42 @@ import { toast } from "@/hooks/use-toast"
 const mockLesson = {
   id: "1",
   title: "Building Real-time Dashboards",
-  type: "sandbox", 
+  module: "Module 4: Advanced React Patterns",
   duration: 20, 
-  description: "In this interactive lesson, you'll build a live donation tracker for a local charity using Next.js Server Actions.",
-  instructions: "1. Create a new Server Action in `actions.ts`\n2. Use `revalidatePath` to update the UI\n3. Implement an optimistic UI update for the donation total.",
-  videoUrl: "https://player.vimeo.com/video/123456789",
+  description: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates.",
+  instructions: "1. Define a Server Action for data mutations.\n2. Use useOptimistic hook to provide instant feedback.\n3. Integrate revalidatePath to keep data fresh.",
 }
 
-const initialCode = "// Write your code here...\n\nexport async function submitDonation(amount: number) {\n  'use server';\n  // TODO: Implement action\n}"
+const quizQuestions = [
+  {
+    id: 1,
+    question: "What is the primary benefit of using Server Actions for form submissions?",
+    options: ["Client-side only execution", "Zero-JS form handling and progressive enhancement", "Faster CSS rendering", "Automatically minifies images"],
+    answer: 1
+  },
+  {
+    id: 2,
+    question: "Which hook is used for implementing Optimistic UI updates in React?",
+    options: ["useEffect", "useMemo", "useOptimistic", "useLayoutEffect"],
+    answer: 2
+  }
+]
 
 export default function LessonViewer() {
-  const params = useParams()
-  const router = useRouter()
   const [isStarted, setIsStarted] = React.useState(false)
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
-  const [code, setCode] = React.useState(initialCode)
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isCompleted, setIsCompleted] = React.useState(false)
-  const [nextLessonCountdown, setNextLessonCountdown] = React.useState<number | null>(null)
+  const [quizSubmitted, setQuizSubmitted] = React.useState(false)
+  const [selectedAnswers, setSelectedAnswers] = React.useState<Record<number, number>>({})
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
-  // Timer effect: Only runs when session is started and not completed
   React.useEffect(() => {
     if (!isStarted || timeLeft <= 0 || isCompleted) return
     const timer = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1))
+      setTimeLeft((prev) => prev - 1)
     }, 1000)
     return () => clearInterval(timer)
   }, [isStarted, timeLeft, isCompleted])
-
-  // Countdown to next lesson once approved
-  React.useEffect(() => {
-    if (nextLessonCountdown === null || nextLessonCountdown <= 0) return
-    const timer = setInterval(() => {
-      setNextLessonCountdown(prev => (prev !== null ? prev - 1 : null))
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [nextLessonCountdown])
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -69,211 +72,194 @@ export default function LessonViewer() {
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  const handleStartSession = () => {
+  const handleStart = () => {
     setIsStarted(true)
-    toast({
-      title: "Session Started",
-      description: "Good luck with your challenge!",
-    })
+    toast({ title: "Focus Mode Active", description: "Your 20-minute session has started." })
   }
 
-  const handleSubmit = () => {
+  const handleQuizSubmit = () => {
     setIsSubmitting(true)
-    // Simulated test run
     setTimeout(() => {
+      setQuizSubmitted(true)
       setIsSubmitting(false)
-      setIsCompleted(true)
-      toast({
-        title: "Session Approved!",
-        description: "Excellent work! Your code passed all validation tests.",
-      })
-    }, 2000)
+      toast({ title: "Quiz Passed!", description: "You've mastered the concepts of this module." })
+    }, 1500)
   }
 
-  const handleReset = () => {
-    setCode(initialCode)
-    setIsCompleted(false)
-    setIsStarted(false)
-    setTimeLeft(mockLesson.duration * 60)
-    setNextLessonCountdown(null)
-  }
-
-  const handleNextLesson = () => {
-    setNextLessonCountdown(5)
-    toast({
-      title: "Preparing Next Session",
-      description: "Your next module will load in 5 seconds.",
-    })
+  const handleComplete = () => {
+    setIsCompleted(true)
+    toast({ title: "Lesson Complete", description: "Progress updated. You're ready for the next one!" })
   }
 
   return (
-    <div className="flex flex-col gap-6 h-[calc(100vh-120px)] animate-in fade-in duration-500 relative">
+    <div className="flex flex-col h-[calc(100vh-4rem)] relative animate-in fade-in duration-500">
       {/* Start Session Overlay */}
       {!isStarted && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm rounded-2xl border-2 border-dashed border-primary/20 m-[-8px]">
-          <Card className="max-w-md border-none shadow-2xl rounded-3xl overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-md rounded-3xl m-[-1rem]">
+          <Card className="max-w-md border-none shadow-2xl rounded-3xl overflow-hidden">
             <CardHeader className="text-center bg-primary/5 pb-8 pt-10">
-              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <Zap className="h-10 w-10 text-primary animate-pulse" />
+              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-bounce">
+                <Zap className="h-10 w-10 text-primary" />
               </div>
-              <CardTitle className="text-2xl font-headline font-bold">Ready to Start?</CardTitle>
+              <CardTitle className="text-3xl font-headline">Ready for Focus Mode?</CardTitle>
               <CardDescription>Estimated time: {mockLesson.duration} minutes</CardDescription>
             </CardHeader>
-            <CardContent className="p-8 space-y-6 text-center">
-              <p className="text-muted-foreground">
-                This sandbox session will test your skills in building real-time dashboards with Server Actions.
+            <CardContent className="p-8 text-center space-y-6">
+              <p className="text-muted-foreground leading-relaxed">
+                Start this session to unlock the interactive sandbox and the module quiz.
               </p>
-              <Button onClick={handleStartSession} className="w-full h-14 rounded-2xl text-lg font-bold gap-3 shadow-lg shadow-primary/20">
-                <Play className="h-5 w-5 fill-current" /> Start New Session
+              <Button onClick={handleStart} className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20">
+                <Play className="h-5 w-5 mr-2 fill-current" /> Begin Interactive Session
               </Button>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex items-center justify-between shrink-0">
+      {/* Focus Header */}
+      <div className="flex items-center justify-between p-4 bg-white/50 backdrop-blur-sm rounded-2xl border mb-6 shrink-0">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild className="rounded-full">
-            <Link href="/catalog"><ArrowLeft className="h-5 w-5" /></Link>
+            <Link href="/dashboard"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-headline font-bold text-foreground">{mockLesson.title}</h1>
-            <p className="text-sm text-muted-foreground">Module 4: Real-time Features</p>
+            <h1 className="text-xl font-headline font-bold">{mockLesson.title}</h1>
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">{mockLesson.module}</p>
           </div>
         </div>
+
         <div className="flex items-center gap-6">
-          <div className={`flex items-center gap-2 font-code font-bold text-xl px-4 py-2 rounded-xl border transition-colors ${
-            timeLeft < 300 ? 'text-destructive bg-destructive/5 border-destructive/10' : 'text-primary bg-primary/5 border-primary/10'
+          <div className={`flex items-center gap-2 font-code font-bold text-lg px-4 py-2 rounded-xl border ${
+            timeLeft < 300 ? 'text-destructive bg-destructive/5 animate-pulse' : 'text-primary bg-primary/5'
           }`}>
-            <Clock className="h-5 w-5" />
-            {formatTime(timeLeft)}
+            <Clock className="h-5 w-5" /> {formatTime(timeLeft)}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl" onClick={handleReset}>
-              <RotateCcw className="h-4 w-4 mr-2" /> Reset
-            </Button>
-            <Button 
-              className="rounded-xl px-6 gap-2" 
-              onClick={handleNextLesson}
-              disabled={!isCompleted || nextLessonCountdown !== null}
-            >
-              {nextLessonCountdown !== null ? `Loading in ${nextLessonCountdown}s` : "Next Lesson"} 
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
+          <Button 
+            className="rounded-xl px-6 gap-2" 
+            disabled={!isCompleted}
+            asChild={isCompleted}
+          >
+            {isCompleted ? (
+              <Link href="/dashboard">Next Session <ArrowRight className="h-4 w-4" /></Link>
+            ) : (
+              <span>Finish Tasks to Unlock <ArrowRight className="h-4 w-4" /></span>
+            )}
+          </Button>
         </div>
       </div>
 
+      {/* Main Content Area */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-0">
-        {/* Left Panel: Content/Instructions */}
-        <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden flex flex-col">
-          <CardHeader className="border-b bg-background/30 pb-4">
-            <div className="flex items-center justify-between">
-              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 gap-1.5">
-                <Terminal className="h-3 w-3" /> Sandbox Mode
-              </Badge>
-              <Button variant="ghost" size="icon" className="h-8 w-8"><Maximize2 className="h-4 w-4" /></Button>
-            </div>
-            <CardTitle className="font-headline text-lg mt-2">Instructions</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 overflow-y-auto space-y-6">
-            <div className="prose prose-sm max-w-none">
-              <p className="text-muted-foreground font-body text-lg leading-relaxed">
-                {mockLesson.description}
-              </p>
-              <h4 className="font-headline font-bold text-foreground mt-6 mb-2">Step-by-Step</h4>
-              <pre className="bg-background/50 p-4 rounded-xl font-body whitespace-pre-wrap border border-border/50 text-sm">
-                {mockLesson.instructions}
-              </pre>
-            </div>
-            
-            <div className="pt-6 border-t">
-              <h4 className="font-headline font-bold text-foreground mb-4 font-headline">Session Goals</h4>
-              <div className="space-y-3">
+        <Card className="border-none shadow-sm rounded-3xl bg-white overflow-hidden flex flex-col">
+          <Tabs defaultValue="instructions" className="flex-1 flex flex-col">
+            <TabsList className="bg-background/50 p-1 mx-6 mt-6 rounded-xl border h-12 w-fit">
+              <TabsTrigger value="instructions" className="rounded-lg px-6">Instructions</TabsTrigger>
+              <TabsTrigger value="quiz" className="rounded-lg px-6">Module Quiz</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="instructions" className="flex-1 overflow-y-auto p-8 pt-6 space-y-8">
+              <div className="prose prose-sm max-w-none">
+                <h3 className="text-2xl font-headline font-bold text-foreground">What You'll Learn</h3>
+                <p className="text-lg text-muted-foreground leading-relaxed">{mockLesson.description}</p>
+                <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 mt-6">
+                  <h4 className="font-headline font-bold text-primary mb-3">Step-by-Step Challenge</h4>
+                  <pre className="text-sm font-code whitespace-pre-wrap">{mockLesson.instructions}</pre>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <h4 className="font-headline font-bold">Progress Checklist</h4>
                 {[
-                  "Understand Server Actions", 
-                  "Implement Optimistic Updates", 
-                  "Handle Server Validation"
-                ].map((obj, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-background/50 border border-border/40">
-                    <div className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 ${
-                      isCompleted ? 'bg-primary text-white' : 'bg-primary/10 text-primary'
-                    }`}>
-                      <CheckCircle2 className="h-4 w-4" />
-                    </div>
-                    <span className="text-sm font-medium">{obj}</span>
+                  "Configure Server Action", 
+                  "Implement useOptimistic", 
+                  "Test real-time validation"
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3 p-4 rounded-xl bg-background/50 border">
+                    <CheckCircle2 className={`h-5 w-5 ${isCompleted ? 'text-primary' : 'text-muted-foreground/30'}`} />
+                    <span className="text-sm font-medium">{item}</span>
                   </div>
                 ))}
               </div>
-            </div>
-          </CardContent>
+            </TabsContent>
+
+            <TabsContent value="quiz" className="flex-1 overflow-y-auto p-8 pt-6">
+              {!quizSubmitted ? (
+                <div className="space-y-8">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                      <HelpCircle className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-xl font-headline font-bold">Module Knowledge Check</h3>
+                  </div>
+                  {quizQuestions.map((q) => (
+                    <div key={q.id} className="space-y-4">
+                      <p className="font-medium text-lg">{q.id}. {q.question}</p>
+                      <RadioGroup 
+                        onValueChange={(val) => setSelectedAnswers({ ...selectedAnswers, [q.id]: parseInt(val) })}
+                        className="grid grid-cols-1 gap-3"
+                      >
+                        {q.options.map((opt, idx) => (
+                          <div key={idx} className="flex items-center space-x-3 p-4 rounded-xl border border-border/60 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer">
+                            <RadioGroupItem value={idx.toString()} id={`q${q.id}-opt${idx}`} />
+                            <Label htmlFor={`q${q.id}-opt${idx}`} className="flex-1 cursor-pointer">{opt}</Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    </div>
+                  ))}
+                  <Button 
+                    onClick={handleQuizSubmit} 
+                    className="w-full h-12 rounded-xl font-bold"
+                    disabled={isSubmitting || Object.keys(selectedAnswers).length < quizQuestions.length}
+                  >
+                    {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify Understanding"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-6 animate-in zoom-in-95">
+                  <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <Trophy className="h-12 w-12" />
+                  </div>
+                  <h3 className="text-2xl font-headline font-bold text-foreground">Quiz Passed!</h3>
+                  <p className="text-muted-foreground max-w-sm">Great job! You've successfully validated your knowledge for this module. You can now complete the lesson.</p>
+                  <Button onClick={handleComplete} className="rounded-xl px-8 h-12 font-bold gap-2">
+                    <CheckCircle2 className="h-5 w-5" /> Mark Lesson as Complete
+                  </Button>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </Card>
 
-        {/* Right Panel: Sandbox / Code Editor */}
-        <Card className="border-none shadow-sm rounded-2xl bg-[#1e1e1e] overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#252526] border-b border-white/5">
-            <div className="flex gap-1">
+        {/* Sandbox Panel */}
+        <Card className="border-none shadow-sm rounded-3xl bg-[#1e1e1e] overflow-hidden flex flex-col relative">
+          <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5">
+            <div className="flex gap-1.5">
               <div className="h-3 w-3 rounded-full bg-red-500/50" />
               <div className="h-3 w-3 rounded-full bg-yellow-500/50" />
               <div className="h-3 w-3 rounded-full bg-green-500/50" />
             </div>
-            <span className="text-[10px] uppercase font-bold text-white/40 tracking-widest">actions.ts</span>
+            <Badge variant="outline" className="border-white/20 text-white/60 bg-white/5 font-code text-[10px] uppercase">actions.ts</Badge>
             <div className="w-12" />
           </div>
-          <CardContent className="p-0 flex-1 flex flex-col min-h-0">
+          <CardContent className="p-0 flex-1 flex flex-col">
             <textarea
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="flex-1 bg-transparent text-white p-6 font-code text-sm outline-none resize-none selection:bg-primary/30"
+              className="flex-1 bg-transparent text-white p-8 font-code text-sm outline-none resize-none selection:bg-primary/30"
+              placeholder="// Implement your real-time dashboard logic here..."
               spellCheck={false}
-              placeholder="// Type your solution here..."
-              disabled={!isStarted || isCompleted}
+              defaultValue={`export async function trackDonation(formData: FormData) {\n  'use server';\n  // 1. Get data\n  // 2. Revalidate\n}`}
             />
-            
-            <div className="h-40 bg-black/40 border-t border-white/5 p-4 font-code text-[11px] overflow-y-auto">
-              <div className="flex items-center justify-between mb-3 border-b border-white/5 pb-2">
-                <div className="text-primary font-bold">OUTPUT CONSOLE</div>
-                {isCompleted && <Badge className="bg-green-500/20 text-green-400 border-none text-[9px]">SESSION APPROVED</Badge>}
+            <div className="h-48 bg-black/40 border-t border-white/5 p-6 font-code text-xs text-white/50">
+              <div className="flex items-center gap-2 text-primary font-bold mb-4 uppercase tracking-tighter">
+                <Terminal className="h-4 w-4" /> Live Runtime Console
               </div>
-              {isSubmitting ? (
-                <div className="text-white/40 animate-pulse flex items-center gap-2">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Running tests on your server action...
-                </div>
-              ) : isCompleted ? (
-                <div className="space-y-1">
-                  <div className="text-green-400">✓ Test Case 1: submitDonation defined</div>
-                  <div className="text-green-400">✓ Test Case 2: Server Action directive found</div>
-                  <div className="text-green-400">✓ Test Case 3: Optimistic UI verified</div>
-                  <div className="mt-4 p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-green-300">
-                    Excellent work! You've successfully completed this module. Click 'Next Lesson' to continue your journey.
-                  </div>
-                </div>
-              ) : (
-                <div className="text-white/60">
-                  {isStarted ? "Waiting for your code... Click 'Run Sandbox' to verify." : "Please start the session to begin."}
-                </div>
-              )}
+              <p className="mb-1">{">"} Server process started...</p>
+              <p className="mb-1">{">"} Watching for changes in Module 4...</p>
+              {isCompleted && <p className="text-green-400 mt-2">✓ Success: Server Action validated successfully.</p>}
             </div>
           </CardContent>
-          <div className="p-4 bg-[#252526] border-t border-white/5 flex justify-between items-center">
-            <div className="text-xs text-white/40 italic">
-              {isStarted ? "Session Active" : "Session Pending"}
-            </div>
-            <Button 
-              onClick={handleSubmit} 
-              disabled={!isStarted || isSubmitting || isCompleted}
-              className="rounded-xl font-bold gap-2 px-8"
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isCompleted ? (
-                <Sparkles className="h-4 w-4" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-              {isCompleted ? "Success!" : isSubmitting ? "Testing..." : "Run Sandbox"}
+          <div className="p-6 bg-[#252526] border-t border-white/5 flex justify-end">
+            <Button className="rounded-xl font-bold px-8 h-12 gap-2 shadow-lg shadow-black/20" disabled={isCompleted}>
+              <Sparkles className="h-4 w-4" /> Run Sandbox Tests
             </Button>
           </div>
         </Card>

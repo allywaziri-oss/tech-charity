@@ -1,18 +1,33 @@
 
 "use client"
 
+import * as React from "react"
+import { usePathname } from "next/navigation"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { TopNav } from "@/components/layout/top-nav"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const isLessonView = pathname.includes("/lessons/")
+  const [open, setOpen] = React.useState(!isLessonView)
+
+  // Auto-collapse sidebar when entering a lesson to maximize focus space
+  React.useEffect(() => {
+    if (isLessonView) {
+      setOpen(false)
+    } else {
+      setOpen(true)
+    }
+  }, [isLessonView])
+
   return (
-    <SidebarProvider>
+    <SidebarProvider open={open} onOpenChange={setOpen}>
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar />
         <SidebarInset className="flex flex-col flex-1 overflow-hidden">
-          <TopNav />
-          <main className="flex-1 overflow-y-auto p-6 md:p-8">
+          {!isLessonView && <TopNav />}
+          <main className="flex-1 overflow-y-auto p-4 md:p-8">
             <div className="max-w-7xl mx-auto space-y-8">
               {children}
             </div>

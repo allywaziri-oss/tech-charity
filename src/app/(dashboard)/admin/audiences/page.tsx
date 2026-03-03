@@ -96,7 +96,6 @@ export default function AudienceManagement() {
       return u
     }))
 
-    // Update member count in audiences state
     setAudiences(prev => prev.map(aud => {
       if (aud.name === audienceName) {
         const count = users.filter(u => {
@@ -122,66 +121,66 @@ export default function AudienceManagement() {
   )
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500 pb-20 px-2 sm:px-0 text-left">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-foreground">Audience Manager</h1>
-          <p className="text-muted-foreground mt-1">Define and manage segment groups for targeted curriculum deployment.</p>
+        <div className="space-y-1">
+          <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground tracking-tight">Audience Manager</h1>
+          <p className="text-muted-foreground text-sm font-medium">Define and manage segment groups for targeted curriculum deployment.</p>
         </div>
-        <Button onClick={handleAddAudience} className="rounded-xl gap-2 h-11 px-6 font-bold shadow-lg shadow-primary/20">
+        <Button onClick={handleAddAudience} className="rounded-xl gap-2 h-12 px-6 font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform">
           <Plus className="h-5 w-5" /> Create Group
         </Button>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-white/50 border p-1 rounded-2xl h-12 w-full sm:w-auto">
-          <TabsTrigger value="groups" className="rounded-xl px-8 font-bold">Audience Groups</TabsTrigger>
-          <TabsTrigger value="users" className="rounded-xl px-8 font-bold">User Mapping</TabsTrigger>
+        <TabsList className="bg-white/50 border p-1 rounded-2xl h-12 w-full sm:w-auto shadow-sm backdrop-blur-sm">
+          <TabsTrigger value="groups" className="rounded-xl px-8 font-bold text-xs h-10">Audience Groups</TabsTrigger>
+          <TabsTrigger value="users" className="rounded-xl px-8 font-bold text-xs h-10">User Mapping</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="groups" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <TabsContent value="groups" className="space-y-6 mt-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 overflow-x-auto sm:overflow-x-visible pb-4 sm:pb-0 scrollbar-hide snap-x snap-mandatory">
             {audiences.map((aud) => (
               <Card 
                 key={aud.id} 
-                className="border-none shadow-sm rounded-2xl bg-white group hover:shadow-md transition-all cursor-pointer relative"
+                className="min-w-[85vw] sm:min-w-0 snap-center border-none shadow-sm rounded-3xl bg-white group hover:shadow-md transition-all cursor-pointer relative"
                 onClick={() => setSelectedAudience(aud)}
               >
                 <CardHeader className="pb-3 flex flex-row items-start justify-between">
-                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                     <Users className="h-6 w-6" />
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl"><MoreHorizontal className="h-4 w-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="rounded-xl">
-                      <DropdownMenuItem className="gap-2" onClick={(e) => { e.stopPropagation(); toast({ title: "Edit Group", description: "Editing audience details..." }); }}><Edit3 className="h-4 w-4" /> Edit Details</DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2" onClick={(e) => { e.stopPropagation(); setSelectedAudience(aud); }}><UserPlus className="h-4 w-4" /> Manage Members</DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2 text-destructive" onClick={(e) => { e.stopPropagation(); toast({ title: "Delete", description: "Group marked for deletion." }); }}><Trash2 className="h-4 w-4" /> Delete Group</DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2 font-bold" onClick={(e) => { e.stopPropagation(); toast({ title: "Edit Group", description: "Editing audience details..." }); }}><Edit3 className="h-4 w-4" /> Edit Details</DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2 font-bold" onClick={(e) => { e.stopPropagation(); setSelectedAudience(aud); }}><UserPlus className="h-4 w-4" /> Manage Members</DropdownMenuItem>
+                      <DropdownMenuItem className="gap-2 text-destructive font-bold" onClick={(e) => { e.stopPropagation(); toast({ title: "Delete", description: "Group marked for deletion." }); }}><Trash2 className="h-4 w-4" /> Delete Group</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <h3 className="text-lg font-headline font-bold">{aud.name}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{aud.description}</p>
+                    <h3 className="text-xl font-headline font-bold">{aud.name}</h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1 font-medium">{aud.description}</p>
                   </div>
                   <div className="flex items-center justify-between pt-4 border-t border-slate-50">
                     <div className="flex -space-x-2">
                       {users.filter(u => u.audiences.includes(aud.name)).slice(0, 3).map((u, i) => (
-                        <Avatar key={u.id} className="h-7 w-7 border-2 border-white">
+                        <Avatar key={u.id} className="h-8 w-8 border-2 border-white shadow-sm">
                           <AvatarImage src={u.avatar} />
                           <AvatarFallback>{u.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                       ))}
                       {aud.memberCount > 3 && (
-                        <div className="h-7 w-7 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[10px] font-bold text-slate-500">
+                        <div className="h-8 w-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[10px] font-bold text-slate-500">
                           +{aud.memberCount - 3}
                         </div>
                       )}
                     </div>
-                    <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[10px] font-bold">
+                    <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[10px] font-bold px-3">
                       {aud.memberCount} Members
                     </Badge>
                   </div>
@@ -191,64 +190,79 @@ export default function AudienceManagement() {
           </div>
         </TabsContent>
 
-        <TabsContent value="users" className="space-y-6">
-          <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
-            <CardHeader className="border-b border-slate-50 px-6 py-4 flex flex-row items-center justify-between">
+        <TabsContent value="users" className="space-y-6 mt-0">
+          <Card className="border-none shadow-sm rounded-[2rem] bg-white overflow-hidden">
+            <CardHeader className="border-b border-slate-50 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex-1 max-w-sm relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search users by name or email..." 
-                  className="pl-9 h-10 rounded-xl bg-slate-50/50 border-none"
+                  placeholder="Search identities..." 
+                  className="pl-11 h-12 rounded-2xl bg-slate-50/50 border-none"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <div className="flex items-center gap-3">
-                 <Button variant="outline" size="sm" className="rounded-xl gap-2 font-bold h-9">
-                   <Filter className="h-4 w-4" /> Filter Group
-                 </Button>
-              </div>
+              <Button variant="outline" className="rounded-xl gap-2 font-bold h-11 border-slate-100 px-6">
+                <Filter className="h-4 w-4" /> Filter Group
+              </Button>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
+              <div className="overflow-x-auto scrollbar-hide">
+                <table className="w-full text-left min-w-[700px] sm:min-w-0">
                   <thead>
-                    <tr className="border-b border-slate-50 text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
+                    <tr className="border-b border-slate-50 text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground">
                       <th className="px-6 py-4">User Identity</th>
-                      <th className="px-6 py-4">Assigned Groups</th>
-                      <th className="px-6 py-4 text-right">Bulk Actions</th>
+                      <th className="px-6 py-4 hidden md:table-cell">Assigned Groups</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                     {filteredUsers.map((user) => (
-                      <tr key={user.id} className="hover:bg-slate-50/30 transition-colors">
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-10 w-10 border">
-                              <AvatarImage src={user.avatar} />
-                              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="text-sm font-bold">{user.name}</p>
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Mail className="h-3 w-3" /> {user.email}
-                              </p>
+                      <tr key={user.id} className="hover:bg-slate-50/30 transition-colors group">
+                        <td className="px-6 py-6 sm:py-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                                <AvatarImage src={user.avatar} />
+                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="text-sm font-bold group-hover:text-primary transition-colors">{user.name}</p>
+                                <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                                  <Mail className="h-3 w-3" /> {user.email}
+                                </p>
+                              </div>
+                            </div>
+                            {/* Mobile Audience Badges Below Name */}
+                            <div className="flex flex-wrap gap-1.5 md:hidden mt-2">
+                               {user.audiences.map(audName => (
+                                 <Badge 
+                                  key={audName}
+                                  variant="secondary"
+                                  className="h-5 text-[9px] font-bold uppercase tracking-widest bg-primary/5 text-primary border-none"
+                                 >
+                                   {audName}
+                                 </Badge>
+                               ))}
+                               {user.audiences.length === 0 && <span className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">No Groups</span>}
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex flex-wrap gap-2">
+                        <td className="px-6 py-4 hidden md:table-cell">
+                          <div className="flex flex-wrap gap-1.5">
                             {audiences.map(aud => (
                               <Badge 
                                 key={aud.id}
                                 onClick={() => toggleUserAudience(user.id, aud.name)}
                                 variant={user.audiences.includes(aud.name) ? "default" : "outline"}
                                 className={cn(
-                                  "cursor-pointer transition-all h-6 text-[10px] font-bold uppercase tracking-wider",
-                                  !user.audiences.includes(aud.name) && "border-slate-200 text-slate-400 hover:text-primary hover:border-primary/50"
+                                  "cursor-pointer transition-all h-7 text-[9px] font-bold uppercase tracking-widest px-3",
+                                  user.audiences.includes(aud.name) 
+                                    ? "bg-primary text-white border-none shadow-sm" 
+                                    : "border-slate-200 text-slate-400 bg-transparent hover:text-primary hover:border-primary/50"
                                 )}
                               >
-                                {user.audiences.includes(aud.name) && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                                {user.audiences.includes(aud.name) && <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />}
                                 {aud.name}
                               </Badge>
                             ))}
@@ -257,11 +271,11 @@ export default function AudienceManagement() {
                         <td className="px-6 py-4 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-slate-50"><MoreVertical className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuItem className="gap-2"><Shield className="h-4 w-4" /> Edit Permissions</DropdownMenuItem>
-                              <DropdownMenuItem className="gap-2 text-destructive"><XCircle className="h-4 w-4" /> Deactivate User</DropdownMenuItem>
+                              <DropdownMenuItem className="gap-2 font-bold"><Shield className="h-4 w-4" /> Permissions</DropdownMenuItem>
+                              <DropdownMenuItem className="gap-2 text-destructive font-bold"><XCircle className="h-4 w-4" /> Deactivate</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </td>
@@ -275,18 +289,17 @@ export default function AudienceManagement() {
         </TabsContent>
       </Tabs>
 
-      {/* Member Management Dialog */}
       <Dialog open={!!selectedAudience} onOpenChange={(open) => !open && setSelectedAudience(null)}>
-        <DialogContent className="max-w-2xl rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-8 bg-primary/5 border-b">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-                <Users className="h-6 w-6" />
+        <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="p-8 bg-slate-50 border-b">
+            <div className="flex items-center gap-5">
+              <div className="h-14 w-14 rounded-[1.25rem] bg-primary/10 flex items-center justify-center text-primary">
+                <Users className="h-7 w-7" />
               </div>
               <div>
-                <DialogTitle className="text-2xl font-headline font-bold">Manage Members: {selectedAudience?.name}</DialogTitle>
-                <DialogDescription className="text-muted-foreground mt-1">
-                  Add or remove users from this segment group.
+                <DialogTitle className="text-2xl lg:text-3xl font-headline font-bold">Group Roster</DialogTitle>
+                <DialogDescription className="text-muted-foreground mt-1 font-medium">
+                  {selectedAudience?.name} — Enrolling {users.filter(u => selectedAudience && u.audiences.includes(selectedAudience.name)).length} members.
                 </DialogDescription>
               </div>
             </div>
@@ -295,22 +308,17 @@ export default function AudienceManagement() {
           <div className="p-0 flex flex-col h-[500px]">
             <div className="p-6 border-b bg-white flex items-center gap-4">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search users to add or remove..." 
-                  className="pl-9 h-11 rounded-xl bg-slate-50 border-none"
+                  placeholder="Search students..." 
+                  className="pl-11 h-12 rounded-2xl bg-slate-50 border-none font-medium"
                   value={memberSearchQuery}
                   onChange={(e) => setMemberSearchQuery(e.target.value)}
                 />
               </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                <Badge variant="secondary" className="bg-primary/5 text-primary border-none">
-                  {users.filter(u => selectedAudience && u.audiences.includes(selectedAudience.name)).length} Enrolled
-                </Badge>
-              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
               {filteredMembersForManage.map((user) => {
                 const isMember = selectedAudience && user.audiences.includes(selectedAudience.name)
                 return (
@@ -323,23 +331,23 @@ export default function AudienceManagement() {
                     onClick={() => selectedAudience && toggleUserAudience(user.id, selectedAudience.name)}
                   >
                     <div className="flex items-center gap-4">
-                      <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
+                      <Avatar className="h-11 w-11 border-2 border-white shadow-sm">
                         <AvatarImage src={user.avatar} />
                         <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="text-sm font-bold">{user.name}</p>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                        <p className="text-xs text-muted-foreground font-medium">{user.email}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       {isMember ? (
-                        <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white">
-                          <Check className="h-4 w-4" />
+                        <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
+                          <Check className="h-5 w-5" />
                         </div>
                       ) : (
-                        <div className="h-8 w-8 rounded-full border-2 border-slate-200 group-hover:border-primary/50 flex items-center justify-center transition-colors">
-                          <Plus className="h-4 w-4 text-slate-300 group-hover:text-primary" />
+                        <div className="h-10 w-10 rounded-full border-2 border-slate-200 group-hover:border-primary/50 flex items-center justify-center transition-colors">
+                          <Plus className="h-5 w-5 text-slate-300 group-hover:text-primary" />
                         </div>
                       )}
                     </div>
@@ -349,7 +357,7 @@ export default function AudienceManagement() {
             </div>
           </div>
           <div className="p-6 bg-slate-50 border-t flex justify-end">
-            <Button onClick={() => setSelectedAudience(null)} className="rounded-xl px-8 font-bold">Done</Button>
+            <Button onClick={() => setSelectedAudience(null)} className="rounded-xl h-12 px-10 font-bold shadow-sm">Done</Button>
           </div>
         </DialogContent>
       </Dialog>

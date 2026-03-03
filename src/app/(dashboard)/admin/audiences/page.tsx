@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   XCircle,
   MoreHorizontal,
+  MoreVertical,
   UserPlus,
   Check
 } from "lucide-react"
@@ -35,7 +36,6 @@ import {
 } from "@/components/ui/dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -101,7 +101,7 @@ export default function AudienceManagement() {
       if (aud.name === audienceName) {
         const count = users.filter(u => {
           if (u.id === userId) {
-            return !u.audiences.includes(audienceName) // Logic inverted because we are checking state before the update above is finished in this scope
+            return !u.audiences.includes(audienceName)
           }
           return u.audiences.includes(audienceName)
         }).length
@@ -114,10 +114,6 @@ export default function AudienceManagement() {
   const filteredUsers = users.filter(u => 
     u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     u.email.toLowerCase().includes(searchQuery.toLowerCase())
-  )
-
-  const audienceMembers = users.filter(u => 
-    selectedAudience && u.audiences.includes(selectedAudience.name)
   )
 
   const filteredMembersForManage = users.filter(u => 

@@ -26,7 +26,8 @@ import {
   Settings,
   Paperclip,
   UploadCloud,
-  X
+  X,
+  Layout
 } from "lucide-react"
 import Link from "next/link"
 import { generateModuleContent } from "@/ai/flows/admin-content-generation-flow"
@@ -46,6 +47,7 @@ type Module = {
   description?: string
   isDraft: boolean
   duration: number
+  difficulty: 'beginner' | 'intermediate' | 'advanced'
   resources: Resource[]
 }
 
@@ -64,6 +66,7 @@ export default function CourseModuleEditor() {
       description: "Getting started with our mission.", 
       isDraft: false, 
       duration: 10,
+      difficulty: 'beginner',
       resources: [{ id: 'r1', name: 'Course Syllabus.pdf', type: 'application/pdf', size: '1.2MB' }]
     },
     { 
@@ -73,12 +76,14 @@ export default function CourseModuleEditor() {
       description: "Deep dive into the core concepts.", 
       isDraft: true, 
       duration: 25,
+      difficulty: 'beginner',
       resources: []
     },
   ])
   
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | null>('1')
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   const handleAddModule = (type: 'video' | 'document' | 'sandbox') => {
     const newModule: Module = {
@@ -88,6 +93,7 @@ export default function CourseModuleEditor() {
       description: "",
       isDraft: true,
       duration: 15,
+      difficulty: 'beginner',
       resources: []
     }
     setModules([...modules, newModule])
@@ -124,7 +130,7 @@ export default function CourseModuleEditor() {
         moduleTitle: activeModule.title,
         moduleType: activeModule.type,
         keywords: "nextjs, server components, hooks, web development",
-        difficultyLevel: "intermediate"
+        difficultyLevel: activeModule.difficulty
       })
 
       handleUpdateModule(activeModule.id, { description: result.description })
@@ -141,6 +147,37 @@ export default function CourseModuleEditor() {
       })
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const handleFileUpload = (files: FileList | null) => {
+    if (!files || !selectedModuleId) return
+    
+    const newResources: Resource[] = Array.from(files).map(file => ({
+      id: Math.random().toString(36).substr(2, 9),
+      name: file.name,
+      type: file.type,
+      size: `${(file.size / (1024 * 1024)).toFixed(1)}MB`
+    }))
+
+    const activeModule = modules.find(m => m.id === selectedModuleId)
+    if (activeModule) {
+      handleUpdateModule(selectedModuleId, { 
+        resources: [...activeModule.resources, ...newResources] 
+      })
+      toast({
+        title: "Files Uploaded",
+        description: `Successfully added ${newResources.length} resource(s).`,
+      })
+    }
+  }
+
+  const handleRemoveResource = (moduleId: string, resourceId: string) => {
+    const activeModule = modules.find(m => m.id === moduleId)
+    if (activeModule) {
+      handleUpdateModule(moduleId, {
+        resources: activeModule.resources.filter(r => r.id !== resourceId)
+      })
     }
   }
 
@@ -163,7 +200,9 @@ export default function CourseModuleEditor() {
           </Button>
           <div>
             <h1 className="text-3xl font-headline font-bold text-foreground">Course Builder</h1>
-            <p className="text-muted-foreground italic">Editing: {courseInfo.title}</p>
+            <p className="text-muted-foreground italic flex items-center gap-2">
+              <Layout className="h-4 w-4" /> {courseInfo.title}
+            </p>
           </div>
         </div>
         <div className="flex gap-3">
@@ -180,17 +219,18 @@ export default function CourseModuleEditor() {
           <Card className="border-none shadow-sm rounded-xl bg-white">
             <CardHeader className="pb-3 space-y-4">
               <div className="flex flex-row items-center justify-between">
-                <CardTitle className="font-headline text-lg">Curriculum</CardTitle>
+                <CardTitle className="font-headline text-lg">Curriculum Structure</CardTitle>
                 <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
                   {modules.length} Modules
                 </Badge>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Course Title</Label>
+                <Label className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Main Course Title</Label>
                 <Input 
                   value={courseInfo.title}
                   onChange={(e) => setCourseInfo({ ...courseInfo, title: e.target.value })}
-                  className="rounded-lg h-10 text-sm font-bold"
+                  className="rounded-lg h-10 text-sm font-bold border-background bg-background/30"
+                  placeholder="Enter course name..."
                 />
               </div>
             </CardHeader>
@@ -253,7 +293,7 @@ export default function CourseModuleEditor() {
               </div>
 
               <div className="pt-4 border-t border-background flex flex-col gap-2">
-                <p className="text-xs font-headline font-bold uppercase tracking-wider text-muted-foreground mb-1">Add New Module</p>
+                <p className="text-xs font-headline font-bold uppercase tracking-wider text-muted-foreground mb-1">Add New Component</p>
                 <div className="grid grid-cols-3 gap-2">
                   <Button variant="outline" size="sm" className="flex-col h-16 rounded-xl gap-1 text-[10px]" onClick={() => handleAddModule('video')}>
                     <Video className="h-4 w-4 text-red-500" /> Video
@@ -296,7 +336,7 @@ export default function CourseModuleEditor() {
                   className="rounded-full bg-primary/10 hover:bg-primary/20 text-primary border-none shadow-none font-bold gap-2"
                 >
                   {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  Generate with AI
+                  Generate Content
                 </Button>
               </CardHeader>
               <CardContent className="p-6">
@@ -314,6 +354,7 @@ export default function CourseModuleEditor() {
                         value={activeModule?.title || ""} 
                         onChange={(e) => handleUpdateModule(selectedModuleId, { title: e.target.value })}
                         className="rounded-xl border-background bg-background/30 focus:bg-white transition-all h-12"
+                        placeholder="e.g. Setting up your workspace"
                       />
                     </div>
                     
@@ -337,11 +378,11 @@ export default function CourseModuleEditor() {
                   </TabsContent>
 
                   <TabsContent value="settings" className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
                         <div className="flex items-center justify-between p-4 rounded-xl bg-background/30 border border-background">
                           <div className="space-y-0.5">
-                            <Label className="font-headline font-bold">Draft Mode</Label>
+                            <Label className="font-headline font-bold">Draft Status</Label>
                             <p className="text-xs text-muted-foreground">Keep module hidden from students</p>
                           </div>
                           <Switch 
@@ -355,17 +396,20 @@ export default function CourseModuleEditor() {
                           <Input 
                             type="number" 
                             value={activeModule?.duration} 
-                            onChange={(e) => handleUpdateModule(selectedModuleId, { duration: parseInt(e.target.value) })}
-                            className="rounded-xl h-11"
+                            onChange={(e) => handleUpdateModule(selectedModuleId, { duration: parseInt(e.target.value) || 0 })}
+                            className="rounded-xl h-11 bg-background/30 border-none"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-4">
                         <div className="space-y-2">
-                          <Label className="font-headline font-bold">Module Difficulty</Label>
-                          <Select defaultValue="beginner">
-                            <SelectTrigger className="rounded-xl h-11">
+                          <Label className="font-headline font-bold">Recommended Difficulty</Label>
+                          <Select 
+                            value={activeModule?.difficulty} 
+                            onValueChange={(val: any) => handleUpdateModule(selectedModuleId, { difficulty: val })}
+                          >
+                            <SelectTrigger className="rounded-xl h-11 bg-background/30 border-none">
                               <SelectValue placeholder="Select level" />
                             </SelectTrigger>
                             <SelectContent className="rounded-xl">
@@ -380,12 +424,27 @@ export default function CourseModuleEditor() {
                   </TabsContent>
 
                   <TabsContent value="resources" className="space-y-6">
-                    <div className="border-2 border-dashed border-muted rounded-2xl p-8 text-center bg-background/20 hover:bg-background/40 transition-colors cursor-pointer group">
+                    <input 
+                      type="file" 
+                      multiple 
+                      className="hidden" 
+                      ref={fileInputRef} 
+                      onChange={(e) => handleFileUpload(e.target.files)}
+                    />
+                    <div 
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleFileUpload(e.dataTransfer.files);
+                      }}
+                      className="border-2 border-dashed border-muted rounded-2xl p-8 text-center bg-background/20 hover:bg-background/40 hover:border-primary/50 transition-all cursor-pointer group"
+                    >
                       <div className="h-12 w-12 rounded-full bg-primary/5 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
                         <UploadCloud className="h-6 w-6 text-primary" />
                       </div>
-                      <h4 className="font-headline font-bold text-lg">Click or Drag to Upload</h4>
-                      <p className="text-sm text-muted-foreground mt-1">Upload PDF, Zip, or Doc files for students (Max 50MB)</p>
+                      <h4 className="font-headline font-bold text-lg">Browse or Drag Files</h4>
+                      <p className="text-sm text-muted-foreground mt-1">Upload PDF, Zip, or Doc files (Max 50MB)</p>
                     </div>
 
                     <div className="space-y-3">
@@ -405,7 +464,12 @@ export default function CourseModuleEditor() {
                                   <p className="text-[10px] text-muted-foreground uppercase font-bold">{res.size}</p>
                                 </div>
                               </div>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                onClick={() => handleRemoveResource(activeModule.id, res.id)}
+                              >
                                 <X className="h-4 w-4" />
                               </Button>
                             </div>
@@ -413,7 +477,7 @@ export default function CourseModuleEditor() {
                         </div>
                       ) : (
                         <div className="py-8 text-center bg-muted/10 rounded-xl border border-dashed">
-                          <p className="text-sm text-muted-foreground italic">No resources attached yet.</p>
+                          <p className="text-sm text-muted-foreground italic">No resources attached to this module yet.</p>
                         </div>
                       )}
                     </div>

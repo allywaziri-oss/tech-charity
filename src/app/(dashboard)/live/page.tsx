@@ -24,7 +24,9 @@ import {
   VolumeX,
   Maximize,
   Search,
-  Monitor
+  Monitor,
+  X,
+  PlayCircle
 } from "lucide-react"
 import Image from "next/image"
 import {
@@ -127,6 +129,7 @@ export default function RealTimeLivePage() {
   const [isMuted, setIsMuted] = React.useState(false)
   const [playedSeconds, setPlayedSeconds] = React.useState(0)
   const [duration, setDuration] = React.useState(0)
+  const [isReady, setIsReady] = React.useState(false)
 
   // Settings for New Session
   const [sessionSettings, setSessionSettings] = React.useState<SessionSettings>({
@@ -151,7 +154,7 @@ export default function RealTimeLivePage() {
   ) : null, [db, activeSessionId, user])
   const { data: messages } = useCollection<Message>(messagesQuery)
 
-  // Firestore Data: All Active Sessions (for participants to join)
+  // Firestore Data: All Active Sessions
   const allSessionsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -168,7 +171,7 @@ export default function RealTimeLivePage() {
 
   // Ensure user is signed in
   React.useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (!isUserLoading && !user && auth) {
       initiateAnonymousSignIn(auth)
     }
   }, [user, isUserLoading, auth])
@@ -180,16 +183,16 @@ export default function RealTimeLivePage() {
 
   // Synchronize playback for participants
   React.useEffect(() => {
-    if (!isHost && sessionData?.playback && playerRef.current) {
+    if (!isHost && sessionData?.playback && playerRef.current && isReady) {
       const { isPlaying, currentTime } = sessionData.playback
       
       // Sync time if drift is > 2 seconds
       const localTime = playerRef.current.getCurrentTime()
-      if (Math.abs(localTime - currentTime) > 2) {
+      if (Math.abs(localTime - currentTime) > 2.5) {
         playerRef.current.seekTo(currentTime, 'seconds')
       }
     }
-  }, [sessionData?.playback, isHost])
+  }, [sessionData?.playback, isHost, isReady])
 
   const handleStartSession = () => {
     if (!sessionSettings.title || !sessionSettings.videoUrl || !user) {
@@ -259,7 +262,6 @@ export default function RealTimeLivePage() {
     setNewMessage("")
   }
 
-  // Host Playback Actions
   const togglePlay = () => {
     if (!isHost || !activeSessionId || !sessionData) return
     const newPlayingState = !sessionData.playback.isPlaying
@@ -281,6 +283,9 @@ export default function RealTimeLivePage() {
     if (!isHost || !activeSessionId) return
     const newTime = value[0]
     setPlayedSeconds(newTime)
+    if (playerRef.current) {
+      playerRef.current.seekTo(newTime, 'seconds')
+    }
     const updates = {
       "playback.currentTime": newTime,
       "playback.lastUpdated": new Date().toISOString()
@@ -337,7 +342,7 @@ export default function RealTimeLivePage() {
 
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
           <main className="flex-1 bg-black flex flex-col overflow-hidden relative">
-            <div className="flex-1 relative group bg-black flex items-center justify-center">
+            <div className="flex-1 relative group bg-black flex items-center justify-center overflow-hidden">
               <ReactPlayer
                 ref={playerRef}
                 url={sessionData.videoUrl}
@@ -346,15 +351,21 @@ export default function RealTimeLivePage() {
                 volume={1}
                 width="100%"
                 height="100%"
+                onReady={() => setIsReady(true)}
                 onProgress={onProgress}
                 onDuration={setDuration}
-                style={{ pointerEvents: isHost ? 'auto' : 'none' }}
                 config={{
                   file: { attributes: { controlsList: 'nodownload' } }
                 }}
               />
               {!isHost && (
-                <div className="absolute inset-0 z-10 cursor-default" />
+                <div className="absolute inset-0 z-10 cursor-default bg-transparent" />
+              )}
+              {!isReady && (
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-900 gap-4">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <p className="text-sm font-medium text-white/60 uppercase tracking-widest">Waking up media engines...</p>
+                </div>
               )}
             </div>
 
@@ -469,7 +480,7 @@ export default function RealTimeLivePage() {
                 data-ai-hint="streaming workspace"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-              <div className="absolute bottom-10 left-10 space-y-4 max-w-xl">
+              <div className="absolute bottom-10 left-10 space-y-4 max-w-xl text-left">
                 <Badge className="bg-primary text-white border-none uppercase font-bold tracking-widest text-[10px] px-4 h-6">System Ready</Badge>
                 <h2 className="text-3xl sm:text-4xl font-headline font-bold text-white">Start New Hub</h2>
                 <p className="text-white/60 text-base">Control playback for your entire team in perfect sync.</p>
@@ -494,7 +505,7 @@ export default function RealTimeLivePage() {
                         <Users className="h-3 w-3" /> 12 Watching
                       </span>
                     </div>
-                    <div>
+                    <div className="text-left">
                       <h4 className="font-headline font-bold text-lg group-hover:text-primary transition-colors">{session.name}</h4>
                       <p className="text-sm text-muted-foreground line-clamp-1">{session.description}</p>
                     </div>
@@ -525,7 +536,7 @@ export default function RealTimeLivePage() {
                   <div className="h-10 w-10 rounded-lg bg-white flex items-center justify-center border">
                     <Video className="h-5 w-5 text-slate-400" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 text-left">
                     <p className="text-sm font-bold truncate">Q3 Design Sync</p>
                     <p className="text-[10px] text-muted-foreground">Ended 2 days ago</p>
                   </div>
@@ -539,14 +550,14 @@ export default function RealTimeLivePage() {
       <Dialog open={showGoLiveModal} onOpenChange={setShowGoLiveModal}>
         <DialogContent className="max-w-xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
           <DialogHeader className="p-10 bg-slate-50 border-b relative overflow-hidden">
-            <div className="relative z-10">
+            <div className="relative z-10 text-left">
               <DialogTitle className="text-3xl font-headline font-bold">Configure Hub</DialogTitle>
               <DialogDescription className="text-base mt-2">Setup your synchronized playback environment.</DialogDescription>
             </div>
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl -mr-16 -mt-16" />
           </DialogHeader>
 
-          <div className="p-10 space-y-8 overflow-y-auto max-h-[60vh] custom-scrollbar">
+          <div className="p-10 space-y-8 overflow-y-auto max-h-[60vh] custom-scrollbar text-left">
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Hub Title</Label>

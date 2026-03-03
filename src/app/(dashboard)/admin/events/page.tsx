@@ -18,18 +18,13 @@ import {
   Monitor,
   Settings2,
   Trash2,
-  CheckCircle2,
   PlayCircle,
   Radio,
-  ArrowRight,
-  Activity,
-  ChevronLeft,
-  ChevronRight,
-  Zap,
-  Globe,
   Bell,
   X,
-  Loader2
+  Loader2,
+  Zap,
+  Globe
 } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
 import { format } from "date-fns"
@@ -70,7 +65,7 @@ export default function AdminEvents() {
     videoUrl: "",
   })
 
-  // Fetch real sessions from Firestore - Conditional on user availability
+  // Fetch real sessions from Firestore
   const sessionsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
@@ -139,9 +134,9 @@ export default function AdminEvents() {
   return (
     <div className="space-y-10 animate-in fade-in duration-500 pb-24">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground tracking-tight">Broadcast Command Center</h1>
-          <p className="text-muted-foreground text-base font-medium">Real-time global monitoring and resource scheduling.</p>
+        <div className="space-y-1 text-left">
+          <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground tracking-tight text-left">Broadcast Command Center</h1>
+          <p className="text-muted-foreground text-base font-medium text-left">Real-time global monitoring and resource scheduling.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-slate-200 shadow-sm bg-white hover:bg-slate-50 font-bold">
@@ -156,7 +151,7 @@ export default function AdminEvents() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         {/* Left Column: Schedule Management */}
         <div className="lg:col-span-8 space-y-8">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 text-left">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <TabsList className="bg-white/50 border p-1 rounded-2xl h-14 w-full sm:w-auto shadow-sm backdrop-blur-sm">
                 <TabsTrigger value="schedule" className="rounded-xl px-8 font-bold text-sm h-12">Active Streams</TabsTrigger>
@@ -199,7 +194,7 @@ export default function AdminEvents() {
                       </div>
                       
                       <CardContent className="flex-1 p-6 sm:p-8 flex flex-col xl:flex-row gap-6 items-start xl:items-center">
-                        <div className="flex-1 space-y-3 min-w-0">
+                        <div className="flex-1 space-y-3 min-w-0 text-left">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[9px] font-bold uppercase tracking-wider h-6 px-3">
                               Broadcast
@@ -249,14 +244,14 @@ export default function AdminEvents() {
 
         {/* Right Column: command center monitoring */}
         <div className="lg:col-span-4 space-y-8">
-          <Card className="border-none shadow-xl rounded-[40px] bg-white overflow-hidden border border-slate-100">
+          <Card className="border-none shadow-xl rounded-[40px] bg-white overflow-hidden border border-slate-100 text-left">
             <CardHeader className="bg-slate-900 text-white p-8">
               <div className="flex items-center justify-between mb-2">
                 <Badge className="bg-primary text-white border-none text-[9px] font-bold px-3">NETWORK STATUS</Badge>
                 <Bell className="h-4 w-4 text-white/40" />
               </div>
-              <CardTitle className="text-2xl font-headline font-bold">Health Monitor</CardTitle>
-              <CardDescription className="text-white/40 font-medium">Global streaming integrity.</CardDescription>
+              <CardTitle className="text-2xl font-headline font-bold text-left">Health Monitor</CardTitle>
+              <CardDescription className="text-white/40 font-medium text-left">Global streaming integrity.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 space-y-8">
               <div className="space-y-4">
@@ -285,7 +280,7 @@ export default function AdminEvents() {
                     <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center group-hover:scale-110 transition-transform">
                       <Zap className="h-5 w-5" />
                     </div>
-                    <div>
+                    <div className="text-left">
                       <p className="text-xs font-bold">Latency Optimizer</p>
                       <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight">Active: Singapore-1</p>
                     </div>
@@ -294,7 +289,7 @@ export default function AdminEvents() {
                     <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
                       <Globe className="h-5 w-5" />
                     </div>
-                    <div>
+                    <div className="text-left">
                       <p className="text-xs font-bold">RTMP Endpoints</p>
                       <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight">Status: Broadcasting</p>
                     </div>
@@ -308,15 +303,15 @@ export default function AdminEvents() {
       {/* Create Stream Dialog */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
         <DialogContent className="max-w-xl rounded-[40px] p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-10 bg-slate-900 text-white relative">
-            <DialogTitle className="text-3xl font-headline font-bold">Schedule Broadcast</DialogTitle>
-            <DialogDescription className="text-white/40 mt-2">Initialize a new synchronized session.</DialogDescription>
+          <DialogHeader className="p-10 bg-slate-900 text-white relative text-left">
+            <DialogTitle className="text-3xl font-headline font-bold text-left">Schedule Broadcast</DialogTitle>
+            <DialogDescription className="text-white/40 mt-2 text-left">Initialize a new synchronized session.</DialogDescription>
             <Button variant="ghost" size="icon" onClick={() => setIsCreateModalOpen(false)} className="absolute right-6 top-6 text-white/40 hover:text-white rounded-full">
               <X className="h-6 w-6" />
             </Button>
           </DialogHeader>
 
-          <div className="p-10 space-y-8">
+          <div className="p-10 space-y-8 text-left">
             <div className="space-y-6">
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Title</Label>

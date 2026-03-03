@@ -153,8 +153,7 @@ export default function RealTimeLivePage() {
   // Firestore Data: All Active Sessions (for participants to join)
   const allSessionsQuery = useMemoFirebase(() => query(
     collection(db, "live_sessions"),
-    where("status", "==", "live"),
-    orderBy("name", "asc")
+    where("status", "==", "live")
   ), [db])
   const { data: availableSessions } = useCollection<LiveSession>(allSessionsQuery)
 

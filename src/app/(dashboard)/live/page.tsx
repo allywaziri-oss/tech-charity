@@ -183,71 +183,76 @@ export default function StudentLivePage() {
     return (
       <div className="flex flex-col h-[calc(100svh-4rem)] lg:h-[calc(100vh-4rem)] overflow-hidden bg-slate-950 text-white animate-in fade-in duration-500">
         {/* Header */}
-        <header className="h-16 border-b border-white/10 px-6 flex items-center justify-between bg-slate-900/50 backdrop-blur-md shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="h-8 w-8 rounded-lg bg-destructive flex items-center justify-center animate-pulse">
-              <Radio className="h-4 w-4 text-white" />
+        <header className="h-20 border-b border-white/10 px-8 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl shrink-0 z-50">
+          <div className="flex items-center gap-5">
+            <div className="h-10 w-10 rounded-xl bg-destructive flex items-center justify-center animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.4)]">
+              <Radio className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="font-headline font-bold text-lg leading-tight">{sessionSettings.title}</h2>
-              <p className="text-[10px] text-white/50 uppercase tracking-widest font-bold">Host: John Smith • {participants.length} Active</p>
+              <h2 className="font-headline font-bold text-xl leading-tight text-white">{sessionSettings.title}</h2>
+              <div className="flex items-center gap-3 mt-1">
+                <p className="text-[10px] text-white/50 uppercase tracking-[0.2em] font-bold">Host: John Smith</p>
+                <div className="h-1 w-1 rounded-full bg-white/20" />
+                <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-bold">{participants.length} Viewing</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-             <Badge variant="outline" className="border-white/20 text-white/70">
-               {sessionSettings.privacy === 'public' ? <Globe className="h-3 w-3 mr-1" /> : <Lock className="h-3 w-3 mr-1" />}
+          <div className="flex items-center gap-4">
+             <Badge variant="outline" className="border-white/10 bg-white/5 text-white/70 h-8 px-4 font-bold tracking-wider">
+               {sessionSettings.privacy === 'public' ? <Globe className="h-3.5 w-3.5 mr-2" /> : <Lock className="h-3.5 w-3.5 mr-2" />}
                {sessionSettings.privacy.toUpperCase()}
              </Badge>
-             <Button variant="destructive" size="sm" onClick={endSession} className="rounded-xl font-bold gap-2 h-9 px-4">
-               <LogOut className="h-4 w-4" /> End Session
+             <Button variant="destructive" size="sm" onClick={endSession} className="rounded-2xl font-bold gap-2 h-10 px-6 shadow-lg shadow-destructive/20 hover:scale-105 transition-all">
+               <LogOut className="h-4 w-4" /> End Stream
              </Button>
           </div>
         </header>
 
-        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
           {/* Video Grid */}
-          <main className="flex-1 p-4 lg:p-6 overflow-y-auto custom-scrollbar-dark bg-black/20">
+          <main className="flex-1 p-6 lg:p-10 overflow-y-auto custom-scrollbar-dark bg-slate-950">
             <div className={cn(
-              "grid gap-4 h-full content-start",
-              participants.length === 1 ? "grid-cols-1" : 
+              "grid gap-6 h-full content-start",
+              participants.length === 1 ? "grid-cols-1 max-w-4xl mx-auto" : 
               participants.length === 2 ? "grid-cols-1 md:grid-cols-2" :
               participants.length <= 4 ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-3"
             )}>
               {participants.map((p) => (
-                <div key={p.id} className="relative aspect-video rounded-3xl bg-slate-900 overflow-hidden border border-white/5 group shadow-2xl transition-all hover:border-primary/50">
+                <div key={p.id} className="relative aspect-video rounded-[32px] bg-slate-900/50 overflow-hidden border border-white/5 group shadow-2xl transition-all hover:border-primary/40 ring-1 ring-white/5">
                   {(p.id === 'host' ? !isCamOff : p.isCamOn && !isOrganizerCamDisable) ? (
                     <div className="w-full h-full relative">
                        <Image 
                         src={`https://picsum.photos/seed/vid-${p.id}/800/450`} 
                         alt={p.name} 
                         fill 
-                        className="object-cover opacity-80"
+                        className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                     </div>
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800/30">
-                      <Avatar className="h-20 w-20 border-4 border-white/10 ring-4 ring-slate-900">
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800/20 backdrop-blur-sm">
+                      <Avatar className="h-24 w-24 border-4 border-white/10 ring-8 ring-slate-900/50">
                         <AvatarImage src={p.avatar} />
-                        <AvatarFallback>{p.name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="bg-slate-700 text-2xl font-bold">{p.name.charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <div className="mt-4 flex items-center gap-2 text-white/40">
-                        <VideoOff className="h-5 w-5" />
-                        <span className="text-xs font-bold uppercase tracking-widest">Camera Disabled</span>
+                      <div className="mt-6 flex items-center gap-3 text-white/30">
+                        <VideoOff className="h-6 w-6" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Feed Encrypted</span>
                       </div>
                     </div>
                   )}
-                  <div className="absolute bottom-4 left-4 flex items-center gap-2">
-                    <Badge className="bg-black/60 backdrop-blur-md border-none text-[10px] font-bold py-1 px-3">
+                  <div className="absolute bottom-6 left-6 flex items-center gap-3">
+                    <div className="bg-black/40 backdrop-blur-xl border border-white/10 text-[11px] font-bold py-2 px-4 rounded-2xl flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                       {p.name}
-                    </Badge>
+                    </div>
                     {(p.id === 'host' ? isMicMuted : !p.isMicOn || isOrganizerMuteAll) ? (
-                      <div className="h-6 w-6 rounded-full bg-destructive/90 flex items-center justify-center text-white shadow-lg">
-                        <MicOff className="h-3 w-3" />
+                      <div className="h-10 w-10 rounded-2xl bg-destructive/90 backdrop-blur-md flex items-center justify-center text-white shadow-xl border border-white/10">
+                        <MicOff className="h-4 w-4" />
                       </div>
                     ) : (
-                      <div className="h-6 w-6 rounded-full bg-primary/90 flex items-center justify-center text-white shadow-lg">
-                        <Mic className="h-3 w-3" />
+                      <div className="h-10 w-10 rounded-2xl bg-primary/90 backdrop-blur-md flex items-center justify-center text-white shadow-xl border border-white/10">
+                        <Mic className="h-4 w-4" />
                       </div>
                     )}
                   </div>
@@ -256,54 +261,54 @@ export default function StudentLivePage() {
               
               <button 
                 onClick={addMockParticipant}
-                className="aspect-video rounded-3xl border-2 border-dashed border-white/10 flex flex-col items-center justify-center hover:bg-white/5 transition-all group hover:border-primary/40"
+                className="aspect-video rounded-[32px] border-2 border-dashed border-white/10 flex flex-col items-center justify-center hover:bg-white/5 transition-all group hover:border-primary/40 hover:scale-[1.02] duration-300"
               >
-                <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center mb-3 group-hover:bg-primary/10 transition-colors">
-                  <UserPlus className="h-6 w-6 text-white/30 group-hover:text-primary transition-colors" />
+                <div className="h-16 w-16 rounded-3xl bg-white/5 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-all group-hover:rotate-12">
+                  <UserPlus className="h-8 w-8 text-white/20 group-hover:text-primary transition-colors" />
                 </div>
-                <p className="text-xs font-bold text-white/20 group-hover:text-white mt-1">Simulate Join</p>
+                <p className="text-[10px] font-bold text-white/20 uppercase tracking-[0.3em] group-hover:text-white transition-colors">Simulate Peer</p>
               </button>
             </div>
           </main>
 
           {/* Chat Sidebar */}
-          <aside className="w-full lg:w-[380px] flex flex-col border-l border-white/10 bg-slate-900 shrink-0">
-            <div className="p-5 border-b border-white/10 flex items-center justify-between bg-slate-950/20">
-              <h3 className="font-headline font-bold flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-primary" /> Live Discussion
+          <aside className="w-full lg:w-[420px] flex flex-col border-l border-white/10 bg-slate-900 shrink-0 shadow-2xl z-40">
+            <div className="p-8 border-b border-white/10 flex items-center justify-between bg-slate-950/40 backdrop-blur-md">
+              <h3 className="font-headline font-bold text-lg flex items-center gap-3">
+                <MessageSquare className="h-5 w-5 text-primary" /> Broadcast Feed
               </h3>
-              <Badge variant="secondary" className="bg-white/5 text-white/50 border-none px-2 h-5">
+              <Badge variant="secondary" className="bg-white/5 text-white/50 border-none px-3 h-7 font-mono font-bold">
                 {messages.length}
               </Badge>
             </div>
             
-            <ScrollArea className="flex-1 px-4 py-6">
-              <div className="space-y-6">
+            <ScrollArea className="flex-1 px-6 py-8">
+              <div className="space-y-8">
                 {messages.map((m) => (
-                  <div key={m.id} className="flex gap-4">
+                  <div key={m.id} className="flex gap-5 animate-in slide-in-from-right-4 duration-300">
                     {m.user !== "System" && (
-                      <Avatar className="h-9 w-9 shrink-0 border border-white/10">
+                      <Avatar className="h-10 w-10 shrink-0 border border-white/10 shadow-lg">
                         <AvatarImage src={m.avatar} />
-                        <AvatarFallback>{m.user.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="bg-slate-700">{m.user.charAt(0)}</AvatarFallback>
                       </Avatar>
                     )}
                     <div className="min-w-0 flex-1">
                       {m.user === "System" ? (
-                         <div className="flex items-center gap-3 py-2">
+                         <div className="flex items-center gap-4 py-4">
                            <div className="flex-1 h-px bg-white/5" />
-                           <p className="text-[9px] text-white/20 font-bold uppercase tracking-[0.2em]">{m.text}</p>
+                           <p className="text-[9px] text-white/20 font-bold uppercase tracking-[0.3em] whitespace-nowrap">{m.text}</p>
                            <div className="flex-1 h-px bg-white/5" />
                          </div>
                       ) : (
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-bold text-primary">{m.user}</span>
-                            <span className="text-[9px] text-white/20">{m.timestamp}</span>
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs font-bold text-primary">{m.user}</span>
+                            <span className="text-[10px] text-white/20 font-medium">{m.timestamp}</span>
                           </div>
-                          <div className="bg-white/5 rounded-2xl p-3 text-sm text-white/80 leading-relaxed rounded-tl-none">
+                          <div className="bg-white/5 backdrop-blur-sm rounded-[24px] p-4 text-sm text-white/80 leading-relaxed rounded-tl-none border border-white/5">
                             {m.text}
                           </div>
-                        </>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -312,21 +317,21 @@ export default function StudentLivePage() {
               </div>
             </ScrollArea>
 
-            <div className="p-5 border-t border-white/10 bg-black/40">
+            <div className="p-8 border-t border-white/10 bg-black/60 backdrop-blur-xl">
               {isChatDisabled ? (
-                <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-2xl text-center flex items-center justify-center gap-2">
-                  <Lock className="h-4 w-4 text-destructive" />
-                  <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">Chat Locked by Host</p>
+                <div className="p-6 bg-destructive/5 border border-destructive/10 rounded-[24px] text-center flex flex-col items-center justify-center gap-3">
+                  <Lock className="h-6 w-6 text-destructive/40" />
+                  <p className="text-[10px] font-bold text-destructive uppercase tracking-[0.4em]">Discussion Restricted</p>
                 </div>
               ) : (
-                <form onSubmit={handleSendMessage} className="flex gap-3">
+                <form onSubmit={handleSendMessage} className="flex gap-4">
                   <Input 
-                    placeholder="Contribute to the live chat..." 
-                    className="bg-white/5 border-none h-12 rounded-2xl focus-visible:ring-1 focus-visible:ring-primary text-white pl-4"
+                    placeholder="Type your perspective..." 
+                    className="bg-white/5 border-white/5 h-14 rounded-[20px] focus-visible:ring-1 focus-visible:ring-primary text-white pl-6 shadow-inner"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                   />
-                  <Button type="submit" size="icon" className="h-12 w-12 shrink-0 rounded-2xl shadow-lg shadow-primary/20">
+                  <Button type="submit" size="icon" className="h-14 w-14 shrink-0 rounded-[20px] shadow-2xl shadow-primary/40 hover:scale-105 transition-all">
                     <Send className="h-5 w-5" />
                   </Button>
                 </form>
@@ -336,31 +341,31 @@ export default function StudentLivePage() {
         </div>
 
         {/* Controls Overlay */}
-        <footer className="h-24 border-t border-white/10 bg-slate-900/90 backdrop-blur-2xl px-10 flex items-center justify-between shrink-0 z-20">
-          <div className="flex items-center gap-3">
+        <footer className="h-28 border-t border-white/10 bg-slate-900/95 backdrop-blur-3xl px-12 flex items-center justify-between shrink-0 z-50 shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+          <div className="flex items-center gap-4">
             <Button 
               variant={isMicMuted ? "destructive" : "secondary"} 
               size="icon" 
-              className="h-12 w-12 rounded-2xl transition-all active:scale-95"
+              className="h-14 w-14 rounded-2xl transition-all active:scale-90 shadow-lg"
               onClick={() => setIsMicMuted(!isMicMuted)}
             >
-              {isMicMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              {isMicMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
             </Button>
             <Button 
               variant={isCamOff ? "destructive" : "secondary"} 
               size="icon" 
-              className="h-12 w-12 rounded-2xl transition-all active:scale-95"
+              className="h-14 w-14 rounded-2xl transition-all active:scale-90 shadow-lg"
               onClick={() => setIsCamOff(!isCamOff)}
             >
-              {isCamOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
+              {isCamOff ? <VideoOff className="h-6 w-6" /> : <Video className="h-6 w-6" />}
             </Button>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 bg-black/60 px-6 py-3 rounded-[32px] border border-white/10 shadow-inner">
-             <div className="flex items-center gap-3 pr-6 border-r border-white/10">
-                <div className="space-y-0.5">
-                  <Label className="text-[9px] font-bold text-white/40 uppercase tracking-widest">All Audio</Label>
-                  <p className="text-[10px] text-white/60 font-bold">{isOrganizerMuteAll ? "MUTED" : "LIVE"}</p>
+          <div className="hidden lg:flex items-center gap-10 bg-black/40 px-10 py-4 rounded-[40px] border border-white/10 shadow-inner ring-1 ring-white/5">
+             <div className="flex items-center gap-4 pr-10 border-r border-white/10">
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">Global Mic</Label>
+                  <p className="text-[11px] text-white/60 font-bold">{isOrganizerMuteAll ? "LOCKED" : "ENABLED"}</p>
                 </div>
                 <Switch 
                   checked={!isOrganizerMuteAll} 
@@ -368,10 +373,10 @@ export default function StudentLivePage() {
                   className="data-[state=checked]:bg-primary"
                 />
              </div>
-             <div className="flex items-center gap-3 pr-6 border-r border-white/10">
-                <div className="space-y-0.5">
-                  <Label className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Video Feed</Label>
-                  <p className="text-[10px] text-white/60 font-bold">{isOrganizerCamDisable ? "LOCKED" : "OPEN"}</p>
+             <div className="flex items-center gap-4 pr-10 border-r border-white/10">
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">Video Wall</Label>
+                  <p className="text-[11px] text-white/60 font-bold">{isOrganizerCamDisable ? "CLOSED" : "OPEN"}</p>
                 </div>
                 <Switch 
                   checked={!isOrganizerCamDisable} 
@@ -379,10 +384,10 @@ export default function StudentLivePage() {
                   className="data-[state=checked]:bg-primary"
                 />
              </div>
-             <div className="flex items-center gap-3">
-                <div className="space-y-0.5">
-                  <Label className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Global Chat</Label>
-                  <p className="text-[10px] text-white/60 font-bold">{isChatDisabled ? "OFF" : "ON"}</p>
+             <div className="flex items-center gap-4">
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-bold text-white/30 uppercase tracking-[0.2em]">Live Chat</Label>
+                  <p className="text-[11px] text-white/60 font-bold">{isChatDisabled ? "OFF" : "ON"}</p>
                 </div>
                 <Switch 
                   checked={!isChatDisabled} 
@@ -392,12 +397,12 @@ export default function StudentLivePage() {
              </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="h-12 w-12 text-white/40 hover:text-white rounded-2xl hover:bg-white/5">
-              <Settings2 className="h-6 w-6" />
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" className="h-14 w-14 text-white/30 hover:text-white rounded-2xl hover:bg-white/5 transition-colors">
+              <Settings2 className="h-7 w-7" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-12 w-12 text-white/40 hover:text-white rounded-2xl hover:bg-white/5">
-              <Shield className="h-6 w-6" />
+            <Button variant="ghost" size="icon" className="h-14 w-14 text-white/30 hover:text-white rounded-2xl hover:bg-white/5 transition-colors">
+              <Shield className="h-7 w-7" />
             </Button>
           </div>
         </footer>
@@ -411,244 +416,253 @@ export default function StudentLivePage() {
   }
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 pb-32">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div className="space-y-12 animate-in fade-in duration-500 pb-32">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <h1 className="text-4xl font-headline font-bold text-foreground">Live Hub</h1>
-          <p className="text-muted-foreground mt-2 text-lg">Real-time collaboration for the social impact community.</p>
+          <h1 className="text-5xl font-headline font-bold text-foreground leading-none tracking-tight">Live Hub</h1>
+          <p className="text-muted-foreground mt-4 text-xl font-medium max-w-2xl leading-relaxed">Real-time collaborative environments designed for high-impact social learning.</p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" className="rounded-2xl h-12 px-6 gap-2 border-none shadow-sm bg-white">
-            <Clock className="h-4 w-4" /> Past Sessions
+        <div className="flex gap-4">
+          <Button variant="outline" className="rounded-2xl h-14 px-8 gap-3 border-slate-200 shadow-sm bg-white font-bold hover:bg-slate-50">
+            <Clock className="h-5 w-5 text-primary" /> Session History
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-8">
-          <div className="flex items-center gap-3">
-            <div className="h-3 w-3 rounded-full bg-destructive animate-pulse" />
-            <h2 className="text-2xl font-headline font-bold">Broadcasting Now</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div className="lg:col-span-8 space-y-10">
+          <div className="flex items-center gap-4">
+            <span className="relative flex h-4 w-4">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-4 w-4 bg-destructive"></span>
+            </span>
+            <h2 className="text-3xl font-headline font-bold text-foreground">Featured Broadcasts</h2>
           </div>
           
-          <Card className="border-none shadow-xl rounded-3xl overflow-hidden group bg-white">
-            <div className="relative aspect-video">
-              <Image src="https://picsum.photos/seed/live/1200/675" alt="Live Now" fill className="object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute top-6 left-6 flex gap-3">
-                <Badge className="bg-destructive border-none text-white px-3 py-1 font-bold text-xs">LIVE</Badge>
-                <Badge className="bg-black/40 border-none text-white backdrop-blur-md px-3 py-1 font-bold text-xs flex gap-2">
-                  <Users className="h-3.5 w-3.5" /> 1.2k Viewing
+          <Card className="border-none shadow-2xl rounded-[48px] overflow-hidden group bg-white border border-slate-50 transition-all hover:shadow-primary/5">
+            <div className="relative aspect-[16/9]">
+              <Image src="https://picsum.photos/seed/live/1200/675" alt="Live Now" fill className="object-cover transition-transform duration-1000 group-hover:scale-110" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+              <div className="absolute top-10 left-10 flex gap-4">
+                <Badge className="bg-destructive border-none text-white px-5 py-2 font-bold text-xs tracking-[0.2em] shadow-lg shadow-destructive/40">LIVE</Badge>
+                <Badge className="bg-black/40 border-none text-white backdrop-blur-xl px-5 py-2 font-bold text-xs flex gap-3 shadow-lg">
+                  <Users className="h-4 w-4 text-primary" /> 1.2k ENGAGED
                 </Badge>
               </div>
-              <div className="absolute bottom-8 left-8 right-8">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                  <div className="space-y-2">
-                    <Badge variant="secondary" className="bg-primary/20 text-primary-foreground border-none font-bold uppercase tracking-widest text-[10px]">Workshop</Badge>
-                    <h3 className="text-3xl font-headline font-bold text-white">Fullstack Architecture for Global Impact</h3>
-                    <p className="text-white/70 flex items-center gap-2">
-                      <Avatar className="h-6 w-6 border border-white/20">
+              <div className="absolute bottom-12 left-12 right-12">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
+                  <div className="space-y-4 max-w-xl">
+                    <Badge variant="secondary" className="bg-primary/20 text-white border-none font-bold uppercase tracking-[0.3em] text-[10px] px-4 py-1.5 backdrop-blur-md">Professional Workshop</Badge>
+                    <h3 className="text-4xl lg:text-5xl font-headline font-bold text-white leading-[1.1]">Fullstack Architecture for Global Impact</h3>
+                    <div className="flex items-center gap-4 text-white/80">
+                      <Avatar className="h-10 w-10 border-2 border-white/20 ring-4 ring-black/20">
                         <AvatarImage src="https://picsum.photos/seed/instr/40/40" />
                       </Avatar>
-                      Dr. Sarah Jenkins & The Core Team
-                    </p>
+                      <span className="font-bold text-lg tracking-tight">Dr. Sarah Jenkins & Core Team</span>
+                    </div>
                   </div>
-                  <Button onClick={() => setIsLive(true)} className="rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold h-14 px-10 gap-3 shadow-2xl shadow-primary/40 text-lg">
-                    <Play className="h-5 w-5 fill-current" /> Join Session
+                  <Button onClick={() => setIsLive(true)} className="rounded-[28px] bg-primary hover:bg-primary/90 text-white font-bold h-16 px-12 gap-4 shadow-[0_20px_50px_rgba(135,191,25,0.4)] text-xl hover:scale-105 transition-all">
+                    <Play className="h-6 w-6 fill-current" /> Join Room
                   </Button>
                 </div>
               </div>
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <Card className="border-none shadow-sm rounded-3xl bg-white p-6 flex flex-col justify-between group cursor-pointer hover:shadow-md transition-all">
-                <div className="space-y-4">
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                    <Trophy className="h-6 w-6" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             <Card className="border-none shadow-sm rounded-[40px] bg-white p-10 flex flex-col justify-between group cursor-pointer hover:shadow-xl transition-all border border-slate-50">
+                <div className="space-y-6">
+                  <div className="h-16 w-16 rounded-[24px] bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 group-hover:rotate-12">
+                    <Trophy className="h-8 w-8" />
                   </div>
                   <div>
-                    <h4 className="font-headline font-bold text-xl">Weekly Hackathon</h4>
-                    <p className="text-sm text-muted-foreground mt-1">Submit your code for the "Clean Water" initiative.</p>
+                    <h4 className="font-headline font-bold text-2xl tracking-tight">Impact Hackathon</h4>
+                    <p className="text-base text-muted-foreground mt-2 leading-relaxed">Collaborative coding for the "Sustainable Future" initiative.</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mt-6 pt-6 border-t">
-                  <span className="text-xs font-bold text-primary">View Leaderboard</span>
-                  <ChevronRight className="h-4 w-4 text-primary" />
+                <div className="flex items-center justify-between mt-10 pt-8 border-t border-slate-50">
+                  <span className="text-xs font-bold text-primary uppercase tracking-[0.2em]">Explore Leaderboard</span>
+                  <ChevronRight className="h-5 w-5 text-primary group-hover:translate-x-1 transition-transform" />
                 </div>
              </Card>
-             <Card className="border-none shadow-sm rounded-3xl bg-white p-6 flex flex-col justify-between group cursor-pointer hover:shadow-md transition-all">
-                <div className="space-y-4">
-                  <div className="h-12 w-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all">
-                    <Users className="h-6 w-6" />
+             <Card className="border-none shadow-sm rounded-[40px] bg-white p-10 flex flex-col justify-between group cursor-pointer hover:shadow-xl transition-all border border-slate-50">
+                <div className="space-y-6">
+                  <div className="h-16 w-16 rounded-[24px] bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all duration-500 group-hover:rotate-12">
+                    <Users className="h-8 w-8" />
                   </div>
                   <div>
-                    <h4 className="font-headline font-bold text-xl">Mentor Connect</h4>
-                    <p className="text-sm text-muted-foreground mt-1">1-on-1 breakout rooms starting in 2 hours.</p>
+                    <h4 className="font-headline font-bold text-2xl tracking-tight">Mentor Breakouts</h4>
+                    <p className="text-base text-muted-foreground mt-2 leading-relaxed">Personalized technical guidance starting in 2 hours.</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mt-6 pt-6 border-t">
-                  <span className="text-xs font-bold text-blue-500">Book Slot</span>
-                  <ChevronRight className="h-4 w-4 text-blue-500" />
+                <div className="flex items-center justify-between mt-10 pt-8 border-t border-slate-50">
+                  <span className="text-xs font-bold text-blue-500 uppercase tracking-[0.2em]">Reserve Private Slot</span>
+                  <ChevronRight className="h-5 w-5 text-blue-500 group-hover:translate-x-1 transition-transform" />
                 </div>
              </Card>
           </div>
         </div>
 
-        <div className="lg:col-span-4 space-y-8">
-          <div className="flex items-center gap-3">
-             <Clock className="h-5 w-5 text-muted-foreground" />
-             <h2 className="text-2xl font-headline font-bold">Upcoming</h2>
+        <div className="lg:col-span-4 space-y-12">
+          <div className="flex items-center gap-4">
+             <Clock className="h-6 w-6 text-primary" />
+             <h2 className="text-3xl font-headline font-bold text-foreground">Next Up</h2>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-6">
             {[
-              { title: "AI Ethics Panel", time: "Tomorrow, 2:00 PM", type: "Webinar" },
-              { title: "React 19 Deep Dive", time: "Wed, 10:00 AM", type: "Workshop" },
-              { title: "Grant Writing 101", time: "Friday, 4:00 PM", type: "Lecture" }
+              { title: "AI Ethics Panel", time: "Tomorrow, 2:00 PM", type: "Webinar", color: "text-orange-500" },
+              { title: "React 19 Deep Dive", time: "Wed, 10:00 AM", type: "Workshop", color: "text-blue-500" },
+              { title: "Grant Writing 101", time: "Friday, 4:00 PM", type: "Lecture", color: "text-purple-500" }
             ].map((event, i) => (
-              <Card key={i} className="border-none shadow-sm rounded-2xl bg-white p-5 hover:bg-slate-50 transition-colors cursor-pointer group">
-                <div className="flex justify-between items-start gap-4">
-                   <div className="space-y-2">
-                     <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground border-slate-200">{event.type}</Badge>
-                     <h5 className="font-bold leading-tight group-hover:text-primary transition-colors">{event.title}</h5>
-                     <p className="text-xs text-muted-foreground flex items-center gap-2">
-                       <Clock className="h-3 w-3" /> {event.time}
+              <Card key={i} className="border-none shadow-sm rounded-[32px] bg-white p-8 hover:bg-slate-50 transition-all cursor-pointer group border border-slate-50">
+                <div className="flex justify-between items-start gap-6">
+                   <div className="space-y-3">
+                     <Badge variant="outline" className={cn("text-[9px] uppercase font-bold tracking-[0.3em] border-slate-200", event.color)}>{event.type}</Badge>
+                     <h5 className="text-xl font-bold leading-tight group-hover:text-primary transition-colors tracking-tight">{event.title}</h5>
+                     <p className="text-sm text-muted-foreground flex items-center gap-2.5 font-medium">
+                       <Clock className="h-4 w-4 text-primary" /> {event.time}
                      </p>
                    </div>
-                   <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-slate-100"><Plus className="h-4 w-4" /></Button>
+                   <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-slate-100 group-hover:bg-primary group-hover:text-white transition-all">
+                    <Plus className="h-5 w-5" />
+                   </Button>
                 </div>
               </Card>
             ))}
           </div>
 
-          <Card className="border-none shadow-2xl rounded-3xl bg-slate-900 text-white overflow-hidden relative">
-             <div className="p-8 space-y-6 relative z-10">
-                <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center">
-                  <Video className="h-6 w-6" />
+          <Card className="border-none shadow-2xl rounded-[48px] bg-slate-900 text-white overflow-hidden relative group">
+             <div className="p-12 space-y-8 relative z-10">
+                <div className="h-16 w-16 rounded-[24px] bg-primary flex items-center justify-center shadow-xl shadow-primary/20 group-hover:rotate-12 transition-transform duration-500">
+                  <Video className="h-8 w-8" />
                 </div>
-                <div className="space-y-2">
-                  <h4 className="text-2xl font-headline font-bold">Host Your Own</h4>
-                  <p className="text-sm text-white/60">Create a private session for your team or audience group.</p>
+                <div className="space-y-4">
+                  <h4 className="text-3xl font-headline font-bold tracking-tight">Lead a Session</h4>
+                  <p className="text-lg text-white/60 leading-relaxed font-medium">Initialize a secure, targeted broadcast for your department or interest group.</p>
                 </div>
-                <Button onClick={() => setShowGoLiveModal(true)} variant="secondary" className="w-full h-12 rounded-2xl font-bold gap-2">
-                  Initialize Session <ChevronRight className="h-4 w-4" />
+                <Button onClick={() => setShowGoLiveModal(true)} variant="secondary" className="w-full h-16 rounded-[24px] font-bold gap-3 text-lg hover:bg-white transition-all shadow-2xl">
+                  Configure Room <ChevronRight className="h-5 w-5" />
                 </Button>
              </div>
-             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+             <div className="absolute top-0 right-0 w-40 h-40 bg-primary/20 rounded-full blur-[100px] -mr-20 -mt-20 pointer-events-none" />
+             <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/10 rounded-full blur-[80px] -ml-16 -mb-16 pointer-events-none" />
           </Card>
         </div>
       </div>
 
       {/* Floating Go Live Button */}
-      <Button 
-        onClick={() => setShowGoLiveModal(true)}
-        className="fixed bottom-10 right-10 h-20 w-20 rounded-[32px] shadow-[0_20px_50px_rgba(135,191,25,0.4)] p-0 transition-all hover:scale-110 active:scale-95 z-40 bg-primary hover:bg-primary/90 border-4 border-white"
-      >
-        <Radio className="h-8 w-8 text-white" />
-        <span className="absolute -top-1 -right-1 flex h-5 w-5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-5 w-5 bg-white border-4 border-primary"></span>
-        </span>
-      </Button>
+      <div className="fixed bottom-12 right-12 z-[100] animate-in slide-in-from-bottom-12 duration-1000">
+        <Button 
+          onClick={() => setShowGoLiveModal(true)}
+          className="h-24 w-24 rounded-[36px] shadow-[0_30px_60px_rgba(135,191,25,0.5)] p-0 transition-all hover:scale-110 active:scale-95 bg-primary hover:bg-primary/90 border-8 border-white group relative overflow-hidden"
+        >
+          <Radio className="h-10 w-10 text-white group-hover:scale-110 transition-transform" />
+          <span className="absolute -top-1 -right-1 flex h-6 w-6">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-6 w-6 bg-white border-4 border-primary"></span>
+          </span>
+          <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
+        </Button>
+      </div>
 
       {/* Go Live Modal */}
       <Dialog open={showGoLiveModal} onOpenChange={setShowGoLiveModal}>
-        <DialogContent className="max-w-xl rounded-[40px] p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-10 bg-primary/5 border-b">
-            <div className="flex items-center gap-4 mb-2">
-              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white">
-                <Radio className="h-5 w-5" />
+        <DialogContent className="max-w-2xl rounded-[56px] p-0 overflow-hidden border-none shadow-[0_50px_100px_rgba(0,0,0,0.3)] bg-white">
+          <DialogHeader className="p-12 bg-slate-50 border-b border-slate-100">
+            <div className="flex items-center gap-6 mb-4">
+              <div className="h-14 w-14 rounded-3xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/20">
+                <Radio className="h-7 w-7" />
               </div>
-              <DialogTitle className="text-3xl font-headline font-bold">Configure Broadcast</DialogTitle>
+              <DialogTitle className="text-4xl font-headline font-bold tracking-tight">Initialize Broadcast</DialogTitle>
             </div>
-            <DialogDescription className="text-muted-foreground text-base">Set up your workspace and invite specific participants.</DialogDescription>
+            <DialogDescription className="text-muted-foreground text-lg font-medium leading-relaxed">Fine-tune your workspace dynamics and define target recipient segments.</DialogDescription>
           </DialogHeader>
 
-          <div className="p-10 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
-            <div className="space-y-3">
-              <Label className="font-bold text-base">Session Title</Label>
+          <div className="p-12 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar">
+            <div className="space-y-4">
+              <Label className="font-bold text-lg tracking-tight px-1">Session Identity</Label>
               <Input 
-                placeholder="e.g. Interactive UI Workshop with Sarah" 
-                className="h-14 rounded-2xl bg-slate-50 border-none px-6 text-lg focus-visible:ring-primary"
+                placeholder="e.g. Next.js 15 Masterclass Live" 
+                className="h-16 rounded-[24px] bg-slate-50 border-none px-8 text-xl font-medium focus-visible:ring-primary shadow-inner"
                 value={sessionSettings.title}
                 onChange={(e) => setSessionSettings({...sessionSettings, title: e.target.value})}
               />
             </div>
 
-            <div className="space-y-4">
-              <Label className="font-bold text-base">Privacy & Access Controls</Label>
+            <div className="space-y-6">
+              <Label className="font-bold text-lg tracking-tight px-1">Privacy & Governance</Label>
               <RadioGroup 
                 value={sessionSettings.privacy} 
                 onValueChange={(val: "public" | "private") => setSessionSettings({...sessionSettings, privacy: val})}
-                className="grid grid-cols-2 gap-4"
+                className="grid grid-cols-2 gap-6"
               >
                 <div className={cn(
-                  "flex items-center space-x-3 p-5 rounded-2xl border-2 transition-all cursor-pointer",
-                  sessionSettings.privacy === "public" ? "border-primary bg-primary/5" : "border-slate-100 bg-slate-50 hover:bg-slate-100"
+                  "flex items-center space-x-3 p-6 rounded-[32px] border-2 transition-all cursor-pointer shadow-sm",
+                  sessionSettings.privacy === "public" ? "border-primary bg-primary/5 ring-4 ring-primary/5" : "border-slate-100 bg-slate-50 hover:bg-slate-100"
                 )}>
                   <RadioGroupItem value="public" id="p-public" className="sr-only" />
-                  <Label htmlFor="p-public" className="flex-1 cursor-pointer flex items-center gap-3">
-                    <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", sessionSettings.privacy === "public" ? "bg-primary text-white" : "bg-white text-slate-400")}>
-                      <Globe className="h-5 w-5" />
+                  <Label htmlFor="p-public" className="flex-1 cursor-pointer flex items-center gap-4">
+                    <div className={cn("h-14 w-14 rounded-[20px] flex items-center justify-center shadow-lg transition-all", sessionSettings.privacy === "public" ? "bg-primary text-white scale-110" : "bg-white text-slate-400")}>
+                      <Globe className="h-6 w-6" />
                     </div>
-                    <div className="space-y-0.5">
-                      <p className="font-bold text-sm">Public</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Open to all</p>
+                    <div className="space-y-1">
+                      <p className="font-bold text-base tracking-tight">Public Access</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-[0.2em]">Global Discovery</p>
                     </div>
                   </Label>
                 </div>
                 <div className={cn(
-                  "flex items-center space-x-3 p-5 rounded-2xl border-2 transition-all cursor-pointer",
-                  sessionSettings.privacy === "private" ? "border-primary bg-primary/5" : "border-slate-100 bg-slate-50 hover:bg-slate-100"
+                  "flex items-center space-x-3 p-6 rounded-[32px] border-2 transition-all cursor-pointer shadow-sm",
+                  sessionSettings.privacy === "private" ? "border-primary bg-primary/5 ring-4 ring-primary/5" : "border-slate-100 bg-slate-50 hover:bg-slate-100"
                 )}>
                   <RadioGroupItem value="private" id="p-private" className="sr-only" />
-                  <Label htmlFor="p-private" className="flex-1 cursor-pointer flex items-center gap-3">
-                    <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", sessionSettings.privacy === "private" ? "bg-primary text-white" : "bg-white text-slate-400")}>
-                      <Lock className="h-5 w-5" />
+                  <Label htmlFor="p-private" className="flex-1 cursor-pointer flex items-center gap-4">
+                    <div className={cn("h-14 w-14 rounded-[20px] flex items-center justify-center shadow-lg transition-all", sessionSettings.privacy === "private" ? "bg-primary text-white scale-110" : "bg-white text-slate-400")}>
+                      <Lock className="h-6 w-6" />
                     </div>
-                    <div className="space-y-0.5">
-                      <p className="font-bold text-sm">Targeted</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Group access</p>
+                    <div className="space-y-1">
+                      <p className="font-bold text-base tracking-tight">Segmented Access</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-[0.2em]">Group Restricted</p>
                     </div>
                   </Label>
                 </div>
               </RadioGroup>
 
               {sessionSettings.privacy === "private" && (
-                <div className="animate-in slide-in-from-top-2 duration-300 space-y-4 pt-4 border-t border-slate-100">
-                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Select Recipient Group</Label>
+                <div className="animate-in slide-in-from-top-4 duration-500 space-y-6 pt-6 border-t border-slate-100">
+                   <div className="space-y-3">
+                    <Label className="text-[11px] font-bold uppercase tracking-[0.3em] text-muted-foreground px-1">Authorized Audience Group</Label>
                     <Select onValueChange={(val) => setSessionSettings({...sessionSettings, audienceGroup: val})}>
-                      <SelectTrigger className="h-12 rounded-2xl bg-white shadow-sm border-slate-200 px-5">
-                        <SelectValue placeholder="Choose target audience..." />
+                      <SelectTrigger className="h-16 rounded-[24px] bg-white shadow-xl border-slate-100 px-8 text-lg font-medium">
+                        <SelectValue placeholder="Select target segment..." />
                       </SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-[32px] p-2 shadow-2xl border-none">
                         {INITIAL_AUDIENCES.map(aud => (
-                          <SelectItem key={aud.id} value={aud.id}>{aud.name}</SelectItem>
+                          <SelectItem key={aud.id} value={aud.id} className="rounded-xl h-12 font-medium">{aud.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="bg-slate-50 p-5 rounded-2xl border border-dashed border-slate-200 flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-bold">Create New Segment</p>
-                      <p className="text-xs text-muted-foreground">Define a temporary group for this session.</p>
+                  <div className="bg-slate-50 p-6 rounded-[32px] border border-dashed border-slate-200 flex items-center justify-between shadow-inner">
+                    <div className="space-y-1">
+                      <p className="text-base font-bold tracking-tight">Define Custom Segment</p>
+                      <p className="text-xs text-muted-foreground font-medium">Create a temporary audience for this broadcast.</p>
                     </div>
-                    <Button variant="outline" size="sm" className="rounded-xl border-primary text-primary hover:bg-primary/5 font-bold h-9">
-                      <Plus className="h-4 w-4 mr-1" /> New Group
+                    <Button variant="outline" size="sm" className="rounded-2xl border-primary text-primary hover:bg-primary/5 font-bold h-11 px-6 shadow-sm">
+                      <Plus className="h-4 w-4 mr-2" /> New Group
                     </Button>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="space-y-4 pt-4 border-t border-slate-100">
-              <Label className="font-bold text-base">Session Engagement Settings</Label>
+            <div className="space-y-6 pt-6 border-t border-slate-100">
+              <Label className="font-bold text-lg tracking-tight px-1">Engagement Framework</Label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex items-center justify-between p-5 rounded-2xl border-2 border-slate-100 bg-slate-50/50">
-                  <div className="space-y-0.5">
-                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><MessageSquare className="h-3 w-3" /> Live Chat</Label>
-                    <p className="text-[10px] text-muted-foreground">Enable participant discussion.</p>
+                <div className="flex items-center justify-between p-6 rounded-[32px] border-2 border-slate-50 bg-slate-50/50 shadow-sm">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><MessageSquare className="h-3 w-3" /> Live Chat</Label>
+                    <p className="text-[11px] text-muted-foreground font-medium">Real-time peer discussion.</p>
                   </div>
                   <Switch 
                     checked={sessionSettings.enableChat} 
@@ -656,10 +670,10 @@ export default function StudentLivePage() {
                     className="data-[state=checked]:bg-primary"
                   />
                 </div>
-                <div className="flex items-center justify-between p-5 rounded-2xl border-2 border-slate-100 bg-slate-50/50">
-                  <div className="space-y-0.5">
-                    <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Mic className="h-3 w-3" /> Participant Voice</Label>
-                    <p className="text-[10px] text-muted-foreground">Allow viewers to speak.</p>
+                <div className="flex items-center justify-between p-6 rounded-[32px] border-2 border-slate-50 bg-slate-50/50 shadow-sm">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2"><Mic className="h-3 w-3" /> Audio Input</Label>
+                    <p className="text-[11px] text-muted-foreground font-medium">Allow participant voice.</p>
                   </div>
                   <Switch 
                     checked={sessionSettings.allowMic} 
@@ -671,10 +685,10 @@ export default function StudentLivePage() {
             </div>
           </div>
 
-          <DialogFooter className="p-10 bg-slate-50 border-t gap-4">
-            <Button variant="ghost" onClick={() => setShowGoLiveModal(false)} className="rounded-2xl font-bold h-12 px-8">Discard</Button>
-            <Button onClick={handleStartSession} className="rounded-2xl px-10 h-12 font-bold gap-2 shadow-xl shadow-primary/20 flex-1 md:flex-none">
-              <Radio className="h-5 w-5" /> Launch Live Session
+          <DialogFooter className="p-12 bg-slate-50 border-t border-slate-100 gap-6">
+            <Button variant="ghost" onClick={() => setShowGoLiveModal(false)} className="rounded-[24px] font-bold h-16 px-10 text-lg hover:bg-slate-200">Discard</Button>
+            <Button onClick={handleStartSession} className="rounded-[24px] px-12 h-16 font-bold gap-4 shadow-2xl shadow-primary/30 flex-1 md:flex-none text-xl hover:scale-[1.02] transition-transform">
+              <Radio className="h-6 w-6" /> Deploy Stream
             </Button>
           </DialogFooter>
         </DialogContent>

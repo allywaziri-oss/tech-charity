@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { 
   Plus, 
   Video, 
@@ -28,12 +29,15 @@ import {
   X,
   Layout,
   Image as ImageIcon,
-  Briefcase
+  Briefcase,
+  PlusCircle,
+  CheckCircle2
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { generateModuleContent } from "@/ai/flows/admin-content-generation-flow"
 import { toast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 type Resource = {
   id: string
@@ -103,6 +107,7 @@ export default function CourseModuleEditor() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | null>('1')
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const thumbnailInputRef = React.useRef<HTMLInputElement>(null)
 
   const activeModule = modules.find(m => m.id === selectedModuleId)
 
@@ -148,8 +153,46 @@ export default function CourseModuleEditor() {
     toast({ title: "Resources Added", description: `${newResources.length} files attached.` })
   }
 
+  const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    // In a real app, this would be a cloud upload. Here we simulate with a dummy URL
+    setCourseInfo({ ...courseInfo, thumbnail: URL.createObjectURL(file) })
+    toast({ title: "Thumbnail Updated", description: "Image preview has been generated." })
+  }
+
   const handleSave = () => {
     toast({ title: "Curriculum Saved", description: "All changes have been synced to the database." })
+  }
+
+  const handleAddQuestion = (quizId: string) => {
+    if (!activeModule) return
+    const newQuestion: QuizQuestion = {
+      id: 'q-' + Date.now(),
+      text: "New Question Text",
+      options: ["Option 1", "Option 2", "Option 3", "Option 4"],
+      correctAnswer: 0
+    }
+    const updatedQuizzes = activeModule.quizzes.map(q => 
+      q.id === quizId ? { ...q, questions: [...q.questions, newQuestion] } : q
+    )
+    handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
+  }
+
+  const handleUpdateQuestion = (quizId: string, questionId: string, updates: Partial<QuizQuestion>) => {
+    if (!activeModule) return
+    const updatedQuizzes = activeModule.quizzes.map(q => {
+      if (q.id === quizId) {
+        return {
+          ...q,
+          questions: q.questions.map(question => 
+            question.id === questionId ? { ...question, ...updates } : question
+          )
+        }
+      }
+      return q
+    })
+    handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
   }
 
   const handleGenerate = async () => {
@@ -204,7 +247,7 @@ export default function CourseModuleEditor() {
                 <Input 
                   value={courseInfo.title}
                   onChange={(e) => setCourseInfo({ ...courseInfo, title: e.target.value })}
-                  className="rounded-xl h-11 bg-white"
+                  className="rounded-xl h-11 bg-white font-bold"
                   placeholder="Course Title"
                 />
               </div>
@@ -259,15 +302,15 @@ export default function CourseModuleEditor() {
         <main className="lg:col-span-8 space-y-6">
           {activeModule ? (
             <Card className="border-none shadow-sm rounded-2xl bg-white min-h-[600px] overflow-hidden">
-              <Tabs defaultValue="content" className="w-full">
-                <TabsList className="w-full justify-start bg-background/50 p-1 h-14 px-6 border-b rounded-none">
+              <Tabs defaultValue="content" className="w-full h-full flex flex-col">
+                <TabsList className="w-full justify-start bg-background/50 p-1 h-14 px-6 border-b rounded-none shrink-0">
                   <TabsTrigger value="content" className="rounded-xl px-6">Lesson Content</TabsTrigger>
                   <TabsTrigger value="quizzes" className="rounded-xl px-6">Quiz Pools</TabsTrigger>
                   <TabsTrigger value="resources" className="rounded-xl px-6">Resources</TabsTrigger>
                   <TabsTrigger value="settings" className="rounded-xl px-6">Advanced</TabsTrigger>
                 </TabsList>
                 
-                <div className="p-6 lg:p-8">
+                <div className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar">
                   <TabsContent value="content" className="space-y-6 mt-0">
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
@@ -307,7 +350,7 @@ export default function CourseModuleEditor() {
                     <div className="space-y-4">
                       <Label className="font-bold text-lg">Instructions & Narrative</Label>
                       <Textarea 
-                        className="min-h-[300px] rounded-2xl bg-background/20 p-6 leading-relaxed"
+                        className="min-h-[400px] rounded-2xl bg-background/20 p-6 leading-relaxed"
                         value={activeModule.description}
                         onChange={(e) => handleUpdateModule(selectedModuleId, { description: e.target.value })}
                         placeholder="Define what the student needs to learn and do..."
@@ -316,7 +359,6 @@ export default function CourseModuleEditor() {
                   </TabsContent>
 
                   <TabsContent value="quizzes" className="space-y-8 mt-0">
-                    {/* ... (Quiz editing logic same as before, ensures pool selection) */}
                     <div className="flex items-center justify-between">
                       <h3 className="font-headline font-bold text-xl">Module Quiz Management</h3>
                       <Button onClick={() => {
@@ -325,21 +367,82 @@ export default function CourseModuleEditor() {
                         <Plus className="h-4 w-4" /> Add Pool
                       </Button>
                     </div>
+
                     {activeModule.quizzes.map((quiz, qidx) => (
-                      <Card key={quiz.id} className="border-2 border-background rounded-2xl bg-slate-50/50 p-6 space-y-4">
+                      <Card key={quiz.id} className="border-2 border-background rounded-2xl bg-slate-50/50 p-6 space-y-6">
                          <div className="flex items-center justify-between">
-                            <Input 
-                              value={quiz.title} 
-                              onChange={(e) => {
-                                handleUpdateModule(activeModule.id, { quizzes: activeModule.quizzes.map(q => q.id === quiz.id ? { ...q, title: e.target.value } : q) })
-                              }}
-                              className="font-bold bg-white border-none h-10 w-64"
-                            />
+                            <div className="flex-1 max-w-sm">
+                              <Label className="text-[10px] font-bold uppercase text-muted-foreground mb-2 block">Pool Name</Label>
+                              <Input 
+                                value={quiz.title} 
+                                onChange={(e) => {
+                                  handleUpdateModule(activeModule.id, { quizzes: activeModule.quizzes.map(q => q.id === quiz.id ? { ...q, title: e.target.value } : q) })
+                                }}
+                                className="font-bold bg-white h-10"
+                              />
+                            </div>
                             <Button variant="ghost" size="icon" onClick={() => {
                               handleUpdateModule(activeModule.id, { quizzes: activeModule.quizzes.filter(q => q.id !== quiz.id) })
                             }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                          </div>
-                         {/* Questions logic... */}
+
+                         <div className="space-y-4">
+                            {quiz.questions.map((question, qnIdx) => (
+                              <div key={question.id} className="bg-white p-6 rounded-xl border space-y-4 shadow-sm relative group">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-destructive"
+                                  onClick={() => {
+                                    const updatedQuizzes = activeModule.quizzes.map(q => 
+                                      q.id === quiz.id ? { ...q, questions: q.questions.filter(qn => qn.id !== question.id) } : q
+                                    )
+                                    handleUpdateModule(activeModule.id, { quizzes: updatedQuizzes })
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                                
+                                <div className="space-y-2">
+                                  <Label className="text-xs font-bold text-primary flex items-center gap-2">
+                                    Question {qnIdx + 1}
+                                  </Label>
+                                  <Input 
+                                    value={question.text}
+                                    onChange={(e) => handleUpdateQuestion(quiz.id, question.id, { text: e.target.value })}
+                                    className="font-medium"
+                                  />
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  <RadioGroup 
+                                    value={question.correctAnswer.toString()} 
+                                    onValueChange={(val) => handleUpdateQuestion(quiz.id, question.id, { correctAnswer: parseInt(val) })}
+                                    className="col-span-full space-y-2"
+                                  >
+                                    {question.options.map((opt, optIdx) => (
+                                      <div key={optIdx} className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border">
+                                        <RadioGroupItem value={optIdx.toString()} id={`ans-${quiz.id}-${question.id}-${optIdx}`} />
+                                        <Input 
+                                          value={opt}
+                                          onChange={(e) => {
+                                            const newOptions = [...question.options]
+                                            newOptions[optIdx] = e.target.value
+                                            handleUpdateQuestion(quiz.id, question.id, { options: newOptions })
+                                          }}
+                                          className="bg-transparent border-none focus-visible:ring-0 h-8"
+                                        />
+                                        {question.correctAnswer === optIdx && <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />}
+                                      </div>
+                                    ))}
+                                  </RadioGroup>
+                                </div>
+                              </div>
+                            ))}
+                            <Button variant="outline" className="w-full border-dashed rounded-xl h-12 gap-2" onClick={() => handleAddQuestion(quiz.id)}>
+                              <PlusCircle className="h-4 w-4" /> Add Question to {quiz.title}
+                            </Button>
+                         </div>
                       </Card>
                     ))}
                   </TabsContent>
@@ -351,14 +454,18 @@ export default function CourseModuleEditor() {
                     >
                       <input type="file" multiple hidden ref={fileInputRef} onChange={handleFileUpload} />
                       <UploadCloud className="h-12 w-12 text-primary/40 mx-auto mb-4" />
-                      <p className="font-bold">Click to browse or drag files here</p>
+                      <p className="font-bold text-lg">Click to browse or drag files here</p>
+                      <p className="text-sm text-muted-foreground">PDF, DOCX, ZIP files are supported.</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {activeModule.resources.map((res) => (
                         <div key={res.id} className="p-4 rounded-xl border bg-white flex items-center justify-between group">
                           <div className="flex items-center gap-3">
                             <FileText className="h-5 w-5 text-primary" />
-                            <p className="text-sm font-bold truncate max-w-[150px]">{res.name}</p>
+                            <div>
+                              <p className="text-sm font-bold truncate max-w-[150px]">{res.name}</p>
+                              <p className="text-[10px] text-muted-foreground uppercase">{res.size}</p>
+                            </div>
                           </div>
                           <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => {
                             handleUpdateModule(activeModule.id, { resources: activeModule.resources.filter(r => r.id !== res.id) })
@@ -369,7 +476,7 @@ export default function CourseModuleEditor() {
                   </TabsContent>
 
                   <TabsContent value="settings" className="space-y-8 mt-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                       <div className="space-y-6">
                         <div className="space-y-2">
                           <Label className="flex items-center gap-2"><Briefcase className="h-4 w-4" /> Industry Alignment</Label>
@@ -393,26 +500,49 @@ export default function CourseModuleEditor() {
                             placeholder="e.g. Impact Tech, AI Ethics"
                           />
                         </div>
+                        <div className="space-y-2">
+                          <Label className="flex items-center gap-2">Difficulty Scale</Label>
+                          <Select value={courseInfo.difficulty} onValueChange={(val) => setCourseInfo({ ...courseInfo, difficulty: val })}>
+                            <SelectTrigger className="rounded-xl h-12"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Beginner">Beginner</SelectItem>
+                              <SelectItem value="Intermediate">Intermediate</SelectItem>
+                              <SelectItem value="Advanced">Advanced</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
 
                       <div className="space-y-4">
                         <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Course Thumbnail</Label>
-                        <div className="relative aspect-video rounded-2xl overflow-hidden border bg-slate-50 flex items-center justify-center">
+                        <div 
+                          className="relative aspect-video rounded-3xl overflow-hidden border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center cursor-pointer group hover:bg-slate-100 transition-colors"
+                          onClick={() => thumbnailInputRef.current?.click()}
+                        >
+                          <input type="file" hidden ref={thumbnailInputRef} onChange={handleThumbnailUpload} accept="image/*" />
                           {courseInfo.thumbnail ? (
-                            <Image src={courseInfo.thumbnail} alt="Thumbnail" fill className="object-cover" />
+                            <>
+                              <Image src={courseInfo.thumbnail} alt="Thumbnail" fill className="object-cover" />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <Button variant="secondary" className="rounded-xl">Replace Image</Button>
+                              </div>
+                            </>
                           ) : (
-                            <ImageIcon className="h-12 w-12 text-slate-300" />
+                            <div className="text-center space-y-2">
+                               <ImageIcon className="h-12 w-12 text-slate-300 mx-auto" />
+                               <p className="text-sm font-medium text-slate-400">Click to upload thumbnail</p>
+                            </div>
                           )}
-                          <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <Button variant="secondary" className="rounded-xl">Update Image</Button>
-                          </div>
                         </div>
-                        <Input 
-                          value={courseInfo.thumbnail}
-                          onChange={(e) => setCourseInfo({ ...courseInfo, thumbnail: e.target.value })}
-                          className="h-10 rounded-xl text-xs"
-                          placeholder="Thumbnail URL"
-                        />
+                        <div className="space-y-2">
+                           <Label className="text-xs text-muted-foreground">Thumbnail URL (Optional Override)</Label>
+                           <Input 
+                            value={courseInfo.thumbnail}
+                            onChange={(e) => setCourseInfo({ ...courseInfo, thumbnail: e.target.value })}
+                            className="h-10 rounded-xl text-xs"
+                            placeholder="Thumbnail URL"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -431,7 +561,7 @@ export default function CourseModuleEditor() {
               </Tabs>
             </Card>
           ) : (
-            <div className="flex flex-col items-center justify-center h-[500px] border-2 border-dashed rounded-3xl bg-white/50 p-8 text-center">
+            <div className="flex flex-col items-center justify-center h-[600px] border-2 border-dashed rounded-3xl bg-white/50 p-8 text-center">
               <BookOpen className="h-16 w-16 text-primary/20 mb-4" />
               <h3 className="font-headline font-bold text-2xl">Select a Module</h3>
               <p className="text-muted-foreground mt-2 max-w-sm">Choose an item from the sidebar to begin editing its content and assessment pools.</p>
@@ -439,6 +569,10 @@ export default function CourseModuleEditor() {
           )}
         </main>
       </div>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+      `}</style>
     </div>
   )
 }

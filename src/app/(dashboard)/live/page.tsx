@@ -42,6 +42,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { 
@@ -85,6 +86,8 @@ type SessionSettings = {
   privacy: "public" | "private"
   audienceGroup: string
   enableChat: boolean
+  allowMic: boolean
+  allowCam: boolean
 }
 
 export default function RealTimeLivePage() {
@@ -100,7 +103,6 @@ export default function RealTimeLivePage() {
   const [isMuted, setIsMuted] = React.useState(false)
   const [playedSeconds, setPlayedSeconds] = React.useState(0)
   const [duration, setDuration] = React.useState(0)
-  const [isSeeking, setIsSeeking] = React.useState(false)
 
   // Settings for New Session
   const [sessionSettings, setSessionSettings] = React.useState<SessionSettings>({
@@ -110,6 +112,8 @@ export default function RealTimeLivePage() {
     privacy: "public",
     audienceGroup: "",
     enableChat: true,
+    allowMic: true,
+    allowCam: true,
   })
 
   // Firestore Data
@@ -144,9 +148,6 @@ export default function RealTimeLivePage() {
     if (!isHost && sessionData?.playback && playerRef.current) {
       const { isPlaying, currentTime } = sessionData.playback
       
-      // Sync play/pause
-      // The internal state of ReactPlayer is managed by the playing prop
-
       // Sync time if drift is > 2 seconds
       const localTime = playerRef.current.getCurrentTime()
       if (Math.abs(localTime - currentTime) > 2) {
@@ -181,7 +182,9 @@ export default function RealTimeLivePage() {
         lastUpdated: new Date().toISOString()
       },
       controls: {
-        isChatDisabled: !sessionSettings.enableChat
+        isChatDisabled: !sessionSettings.enableChat,
+        isMicDisabled: !sessionSettings.allowMic,
+        isCamDisabled: !sessionSettings.allowCam
       }
     }
 
@@ -190,7 +193,7 @@ export default function RealTimeLivePage() {
     setActiveSessionId(sessionId)
     setIsLive(true)
     setShowGoLiveModal(false)
-    toast({ title: "Session Live", description: "Video synchronized for all participants." })
+    toast({ title: "Session Live", description: "Broadcast initialized successfully." })
   }
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -246,7 +249,7 @@ export default function RealTimeLivePage() {
     }
     setIsLive(false)
     setActiveSessionId(null)
-    toast({ title: "Session Ended", description: "Broadcast concluded." })
+    toast({ title: "Session Concluded", description: "The live hub has been closed." })
   }
 
   if (isLive) {
@@ -259,19 +262,19 @@ export default function RealTimeLivePage() {
             </div>
             <div className="min-w-0">
               <h2 className="font-headline font-bold text-sm lg:text-base leading-tight text-white truncate">{sessionData?.name}</h2>
-              <p className="text-[10px] text-white/50 uppercase tracking-[0.1em] font-bold">Synchronized Playback</p>
+              <p className="text-[10px] text-white/50 uppercase tracking-[0.1em] font-bold">Live Hub Monitoring</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
              <Button variant="destructive" size="sm" onClick={endSession} className="rounded-lg font-bold h-8 px-4 text-xs">
-               <LogOut className="h-3.5 w-3.5 mr-2" /> {isHost ? "End" : "Leave"}
+               <LogOut className="h-3.5 w-3.5 mr-2" /> {isHost ? "End Hub" : "Leave"}
              </Button>
           </div>
         </header>
 
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-          <main className="flex-1 bg-black flex flex-col overflow-hidden">
-            <div className="flex-1 relative group">
+          <main className="flex-1 bg-black flex flex-col overflow-hidden relative">
+            <div className="flex-1 relative group bg-black flex items-center justify-center">
               <ReactPlayer
                 ref={playerRef}
                 url={sessionData?.videoUrl}
@@ -287,19 +290,22 @@ export default function RealTimeLivePage() {
                   file: { attributes: { controlsList: 'nodownload' } }
                 }}
               />
-              
               {!isHost && (
-                <div className="absolute inset-0 z-10 cursor-not-allowed" />
+                <div className="absolute inset-0 z-10 cursor-default" />
               )}
             </div>
 
             {/* Controls Bar */}
             <div className="bg-slate-900/90 border-t border-white/10 p-4 lg:p-6 space-y-4">
               <div className="flex items-center gap-4">
-                {isHost && (
+                {isHost ? (
                   <Button variant="ghost" size="icon" onClick={togglePlay} className="h-10 w-10 rounded-full hover:bg-white/10">
                     {sessionData?.playback?.isPlaying ? <Pause className="h-5 w-5 fill-white" /> : <Play className="h-5 w-5 fill-white" />}
                   </Button>
+                ) : (
+                   <div className="h-10 w-10 flex items-center justify-center">
+                     <Radio className="h-5 w-5 text-primary animate-pulse" />
+                   </div>
                 )}
                 
                 <div className="flex-1 space-y-2">
@@ -328,17 +334,18 @@ export default function RealTimeLivePage() {
             </div>
           </main>
 
-          <aside className="hidden lg:flex w-[340px] xl:w-[400px] flex-col border-l border-white/10 bg-slate-900 shrink-0">
-            <div className="p-6 border-b border-white/10 flex items-center justify-between">
-              <h3 className="font-headline font-bold text-base flex items-center gap-2 text-white">
-                <MessageSquare className="h-4 w-4 text-primary" /> Live Chat
+          <aside className="w-full lg:w-[340px] xl:w-[400px] flex flex-col border-l border-white/10 bg-slate-900 shrink-0 h-[300px] lg:h-auto">
+            <div className="p-4 lg:p-6 border-b border-white/10 flex items-center justify-between bg-slate-900/50">
+              <h3 className="font-headline font-bold text-sm lg:text-base flex items-center gap-2 text-white">
+                <MessageSquare className="h-4 w-4 text-primary" /> Live Discussion
               </h3>
+              <Badge variant="outline" className="text-[9px] border-white/10 text-white/50">{messages?.length || 0}</Badge>
             </div>
             
             <ScrollArea className="flex-1 px-4 py-4">
               <div className="space-y-6">
                 {messages?.map((m) => (
-                  <div key={m.id} className="flex gap-3">
+                  <div key={m.id} className="flex gap-3 animate-in slide-in-from-bottom-2 duration-300">
                     <Avatar className="h-8 w-8 border border-white/10">
                       <AvatarImage src={m.userAvatar} />
                       <AvatarFallback className="bg-slate-700 text-[10px]">{m.userName.charAt(0)}</AvatarFallback>
@@ -346,7 +353,9 @@ export default function RealTimeLivePage() {
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-bold text-primary">{m.userName}</span>
-                        <span className="text-[8px] text-white/20 font-medium">{m.timestamp?.toDate?.() ? m.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}</span>
+                        <span className="text-[8px] text-white/20 font-medium">
+                          {m.timestamp?.toDate?.() ? m.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Sending..."}
+                        </span>
                       </div>
                       <div className="bg-white/5 rounded-2xl p-3 text-xs text-white/80 border border-white/5">
                         {m.text}
@@ -358,18 +367,18 @@ export default function RealTimeLivePage() {
               </div>
             </ScrollArea>
 
-            <div className="p-6 border-t border-white/10 bg-black/40">
+            <div className="p-4 lg:p-6 border-t border-white/10 bg-black/40">
               <form onSubmit={handleSendMessage} className="flex gap-2">
                 <Input 
-                  placeholder="Type a message..." 
-                  className="bg-white/5 border-white/10 h-12 rounded-xl text-white text-xs"
+                  placeholder={sessionData?.controls?.isChatDisabled ? "Chat is disabled" : "Share your thoughts..."}
+                  className="bg-white/5 border-white/10 h-11 rounded-xl text-white text-xs placeholder:text-white/20"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   disabled={sessionData?.controls?.isChatDisabled}
                 />
-                <button type="submit" className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
+                <Button type="submit" size="icon" className="h-11 w-11 rounded-xl bg-primary shrink-0" disabled={!newMessage.trim() || sessionData?.controls?.isChatDisabled}>
                   <Send className="h-4 w-4 text-white" />
-                </button>
+                </Button>
               </form>
             </div>
           </aside>
@@ -379,90 +388,163 @@ export default function RealTimeLivePage() {
   }
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-headline font-bold">Watch Party Hub</h1>
-          <p className="text-muted-foreground mt-2">Create synchronized video sessions for real-time collaboration.</p>
-        </div>
-        <Button onClick={() => setShowGoLiveModal(true)} className="rounded-xl h-12 px-8 font-bold gap-2">
-          <Plus className="h-5 w-5" /> Create Session
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {/* Featured Card */}
-        <Card className="col-span-full border-none shadow-xl rounded-[2.5rem] overflow-hidden bg-white">
-          <div className="relative aspect-[21/9]">
-            <Image src="https://picsum.photos/seed/streaming/1200/500" alt="Stream" fill className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-10 left-10 space-y-4">
-              <Badge className="bg-primary text-white border-none uppercase font-bold tracking-widest text-[10px]">Featured Live</Badge>
-              <h2 className="text-4xl font-headline font-bold text-white">Impact Tech Deep-Dive</h2>
-              <Button onClick={() => setShowGoLiveModal(true)} className="rounded-2xl h-14 px-10 font-bold gap-2 shadow-2xl">
-                <Radio className="h-5 w-5" /> Start New Hub
-              </Button>
-            </div>
+    <div className="min-h-[calc(100vh-8rem)] relative pb-20">
+      <div className="space-y-10 animate-in fade-in duration-500">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-headline font-bold tracking-tight">Watch Party Hub</h1>
+            <p className="text-muted-foreground text-lg">Initialize synchronized broadcast hubs for real-time collaboration.</p>
           </div>
-        </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-8">
+          <Card className="border-none shadow-2xl rounded-[3rem] overflow-hidden bg-white group cursor-pointer" onClick={() => setShowGoLiveModal(true)}>
+            <div className="relative aspect-[21/9] sm:aspect-[21/7]">
+              <Image 
+                src="https://picsum.photos/seed/streaming/1200/500" 
+                alt="Live Hub" 
+                fill 
+                className="object-cover transition-transform duration-700 group-hover:scale-105" 
+                data-ai-hint="streaming office"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+              <div className="absolute bottom-12 left-12 space-y-6 max-w-2xl">
+                <div className="flex items-center gap-3">
+                  <Badge className="bg-primary text-white border-none uppercase font-bold tracking-widest text-[10px] px-4 h-6">System Active</Badge>
+                  <div className="flex -space-x-2">
+                    {[1,2,3].map(i => (
+                      <div key={i} className="h-6 w-6 rounded-full border-2 border-black bg-slate-800 flex items-center justify-center">
+                        <Users className="h-3 w-3 text-white/50" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <h2 className="text-4xl sm:text-5xl font-headline font-bold text-white leading-tight">Host a Synchronized Session</h2>
+                <p className="text-white/60 text-lg font-medium">Control playback for your entire team or audience in perfect sync.</p>
+                <Button className="rounded-2xl h-16 px-12 font-bold gap-3 shadow-[0_0_30px_rgba(var(--primary),0.3)] text-lg hover:scale-105 transition-all">
+                  <Plus className="h-6 w-6" /> Initialize New Hub
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
 
       {/* Configuration Dialog */}
       <Dialog open={showGoLiveModal} onOpenChange={setShowGoLiveModal}>
-        <DialogContent className="max-w-xl rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-8 bg-slate-50 border-b">
-            <DialogTitle className="text-2xl font-headline font-bold">Configure Hub</DialogTitle>
-            <DialogDescription>Setup your synchronized playback session.</DialogDescription>
+        <DialogContent className="max-w-xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="p-10 bg-slate-50 border-b relative overflow-hidden">
+            <div className="relative z-10">
+              <DialogTitle className="text-3xl font-headline font-bold">Configure Live Hub</DialogTitle>
+              <DialogDescription className="text-base mt-2">Setup your synchronized real-time playback environment.</DialogDescription>
+            </div>
+            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl -mr-16 -mt-16" />
           </DialogHeader>
 
-          <div className="p-8 space-y-6">
-            <div className="space-y-2">
-              <Label className="font-bold">Hub Title</Label>
-              <Input 
-                placeholder="e.g. UX Design Critique" 
-                className="h-12 rounded-xl"
-                value={sessionSettings.title}
-                onChange={(e) => setSessionSettings({...sessionSettings, title: e.target.value})}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="font-bold">Video URL (YouTube, Vimeo, MP4)</Label>
-              <Input 
-                placeholder="https://www.youtube.com/watch?v=..." 
-                className="h-12 rounded-xl"
-                value={sessionSettings.videoUrl}
-                onChange={(e) => setSessionSettings({...sessionSettings, videoUrl: e.target.value})}
-              />
-              <p className="text-[10px] text-muted-foreground">Supports YouTube, Vimeo, and direct links to MP4 files.</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center justify-between p-4 rounded-2xl border bg-slate-50">
-                <Label className="text-xs font-bold">Enable Chat</Label>
-                <Switch 
-                  checked={sessionSettings.enableChat} 
-                  onCheckedChange={(val) => setSessionSettings({...sessionSettings, enableChat: val})} 
+          <div className="p-10 space-y-8">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Hub Title</Label>
+                <Input 
+                  placeholder="e.g. Q4 Design Review" 
+                  className="h-14 rounded-2xl bg-slate-50 border-none px-6 text-lg font-medium"
+                  value={sessionSettings.title}
+                  onChange={(e) => setSessionSettings({...sessionSettings, title: e.target.value})}
                 />
               </div>
-              <div className="flex items-center justify-between p-4 rounded-2xl border bg-slate-50">
-                <Label className="text-xs font-bold">Private Hub</Label>
-                <Switch 
-                  checked={sessionSettings.privacy === "private"} 
-                  onCheckedChange={(val) => setSessionSettings({...sessionSettings, privacy: val ? "private" : "public"})} 
-                />
+
+              <div className="space-y-2">
+                <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Video Source (Link)</Label>
+                <div className="relative">
+                  <Input 
+                    placeholder="YouTube, Vimeo, or direct MP4 link..." 
+                    className="h-14 rounded-2xl bg-slate-50 border-none pl-6 pr-12 text-lg font-medium"
+                    value={sessionSettings.videoUrl}
+                    onChange={(e) => setSessionSettings({...sessionSettings, videoUrl: e.target.value})}
+                  />
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                    <Play className="h-5 w-5 text-primary" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <Label className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Access & Permissions</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border bg-slate-50/50 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-bold">Privacy</p>
+                    <p className="text-[10px] text-muted-foreground uppercase">{sessionSettings.privacy}</p>
+                  </div>
+                  <Select 
+                    value={sessionSettings.privacy} 
+                    onValueChange={(val: any) => setSessionSettings({...sessionSettings, privacy: val})}
+                  >
+                    <SelectTrigger className="w-24 h-9 rounded-xl border-none shadow-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Public</SelectItem>
+                      <SelectItem value="private">Private</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {sessionSettings.privacy === "private" && (
+                  <div className="p-4 rounded-2xl border bg-primary/5 border-primary/20 flex items-center justify-between animate-in zoom-in-95">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold">Audience</p>
+                      <p className="text-[10px] text-primary/60 uppercase">Targeted</p>
+                    </div>
+                    <Select 
+                      value={sessionSettings.audienceGroup} 
+                      onValueChange={(val) => setSessionSettings({...sessionSettings, audienceGroup: val})}
+                    >
+                      <SelectTrigger className="w-24 h-9 rounded-xl border-none shadow-sm"><SelectValue placeholder="Select" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="team-alpha">Team Alpha</SelectItem>
+                        <SelectItem value="leadership">Leadership</SelectItem>
+                        <SelectItem value="technical">Technical</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center justify-between p-4 rounded-2xl border bg-slate-50/50">
+                  <Label className="text-xs font-bold">Interactive Chat</Label>
+                  <Switch 
+                    checked={sessionSettings.enableChat} 
+                    onCheckedChange={(val) => setSessionSettings({...sessionSettings, enableChat: val})} 
+                  />
+                </div>
+                <div className="flex items-center justify-between p-4 rounded-2xl border bg-slate-50/50">
+                  <Label className="text-xs font-bold">Participant Audio</Label>
+                  <Switch 
+                    checked={sessionSettings.allowMic} 
+                    onCheckedChange={(val) => setSessionSettings({...sessionSettings, allowMic: val})} 
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          <DialogFooter className="p-8 bg-slate-50 border-t gap-4">
-            <Button variant="ghost" onClick={() => setShowGoLiveModal(false)} className="rounded-xl h-12 font-bold">Cancel</Button>
-            <Button onClick={handleStartSession} className="rounded-xl px-10 h-12 font-bold gap-2 flex-1">
-              Launch Real-Time Session
+          <DialogFooter className="p-10 bg-slate-50 border-t flex-col sm:flex-row gap-4">
+            <Button variant="ghost" onClick={() => setShowGoLiveModal(false)} className="rounded-2xl h-14 font-bold flex-1">Cancel</Button>
+            <Button onClick={handleStartSession} className="rounded-2xl px-12 h-14 font-bold gap-3 flex-[2] text-lg shadow-lg">
+              Initialize Synchronized Hub
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Floating Action Button for smaller screens or quick access */}
+      <Button 
+        onClick={() => setShowGoLiveModal(true)} 
+        className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-2xl flex items-center justify-center p-0 animate-bounce group z-40 lg:hidden"
+      >
+        <Radio className="h-6 w-6 group-hover:scale-110 transition-transform" />
+      </Button>
     </div>
   )
 }

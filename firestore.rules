@@ -1,0 +1,170 @@
+/**
+ * FIRESTORE SECURITY RULES
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict identity-based access model with shared collaboration
+ * facilitated by data denormalization. It prioritizes Authorization Independence by 
+ * ensuring that documents contain the metadata (instructorId, adminId, studentId) 
+ * necessary to make security decisions locally, avoiding expensive cross-document lookups.
+ *
+ * Data Structure:
+ * - /users/{userId}: Private user profile data.
+ * - /roles_admin/{adminId}: Database-Backed Access Control (DBAC) for global administrators.
+ * - /live_sessions/{id}: Training sessions managed by instructors.
+ * - /competitions/{id}: Events managed by competition admins.
+ * - /student_live_session_enrollments/{id}: Link between students and sessions.
+ * - /competition_submissions/{id}: Student work for specific competitions.
+ * - /leaderboard_entries/{id}: Publicly viewable ranking data.
+ *
+ * Key Security Decisions:
+ * 1. Global Admin Override: Users with a record in /roles_admin/ can manage all data.
+ * 2. Authorization Independence: Entity-specific managers (Instructors/Competition Admins) 
+ *    are identified directly within the documents they manage to ensure performant writes.
+ * 3. Prototyping Flexibility: Rules enforce "Who" (Authorization) and "Consistency" 
+ *    (Relational Integrity for IDs) but do not strictly enforce data types or schemas.
+ * 4. List Security: User-specific collections rely on path-based ownership or 
+ *    authenticated session status, assuming client-side queries will filter data appropriately.
+ *
+ * Denormalization for Authorization:
+ * - Enrollment documents include `liveSessionInstructorId` to allow instructors to 
+ *   manage attendance without querying the parent Session document.
+ * - Submissions include `competitionAdminId` to allow competition managers to 
+ *   grade work without querying the parent Competition document.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Global Helper Functions ---
+
+    /** @description Checks if the request comes from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user's UID matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks if a document exists and the current user is the owner. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description DBAC check: Checks if the user has global admin privileges. */
+    function isGlobalAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** @description Checks if the user is either the assigned instructor/admin or a global admin. */
+    function isManager(managerId) {
+      return isOwner(managerId) || isGlobalAdmin();
+    }
+
+    /** @description Checks if the document exists and the user is a manager or global admin. */
+    function isExistingManager(managerId) {
+      return resource != null && (isOwner(managerId) || isGlobalAdmin());
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description User Profile access: Users manage their own profiles; Admins can see all.
+     * @path /users/{userId}
+     * @allow (get) If user is the owner or a global admin.
+     * @deny (create) If the userId in the path doesn't match the authenticated UID.
+     * @principle Path-based ownership and relational integrity.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isGlobalAdmin();
+      allow list: if isOwner(userId) || isGlobalAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == userId;
+      allow delete: if isExistingOwner(userId) || isGlobalAdmin();
+    }
+
+    /**
+     * @description DBAC collection for identifying global admins.
+     * @path /roles_admin/{adminId}
+     * @allow (get) Only by existing global admins.
+     * @deny (write) Prevented for all users; managed via administrative console only.
+     * @principle Restricted administrative configuration.
+     */
+    match /roles_admin/{adminId} {
+      allow read: if isGlobalAdmin();
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Live Sessions: Publicly readable; managed by the assigned instructor or global admin.
+     * @path /live_sessions/{liveSessionId}
+     * @allow (create) If the instructorId in the data matches the user's UID.
+     * @deny (update) If the user is not the original instructor or a global admin.
+     * @principle Owner-only writes with public read access.
+     */
+    match /live_sessions/{liveSessionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isManager(request.resource.data.instructorId);
+      allow update: if isExistingManager(resource.data.instructorId);
+      allow delete: if isExistingManager(resource.data.instructorId);
+    }
+
+    /**
+     * @description Competitions: Publicly readable; managed by the assigned admin or global admin.
+     * @path /competitions/{competitionId}
+     * @allow (create) If the adminId matches the authenticated UID.
+     * @deny (delete) If the user is not the designated admin.
+     * @principle Owner-only writes with public read access.
+     */
+    match /competitions/{competitionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isManager(request.resource.data.adminId);
+      allow update: if isExistingManager(resource.data.adminId);
+      allow delete: if isExistingManager(resource.data.adminId);
+    }
+
+    /**
+     * @description Student Enrollments: Students create their own; instructors/admins manage status.
+     * @path /student_live_session_enrollments/{enrollmentId}
+     * @allow (create) If the studentId matches the authenticated user.
+     * @deny (update) If the user is neither the student nor the session's instructor.
+     * @principle Authorization Independence via denormalized instructor IDs.
+     */
+    match /student_live_session_enrollments/{enrollmentId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(request.resource.data.studentId);
+      allow update: if isManager(resource.data.liveSessionInstructorId) || isOwner(resource.data.studentId);
+      allow delete: if isOwner(resource.data.studentId) || isManager(resource.data.liveSessionInstructorId);
+    }
+
+    /**
+     * @description Competition Submissions: Students submit their work; admins/instructors grade it.
+     * @path /competition_submissions/{submissionId}
+     * @allow (create) If the studentId matches the authenticated user.
+     * @deny (update) If a student tries to modify their submission after creation (only admins can update for grading).
+     * @principle Structural segregation and immutable student fields.
+     */
+    match /competition_submissions/{submissionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(request.resource.data.studentId);
+      allow update: if isManager(resource.data.competitionAdminId) && request.resource.data.studentId == resource.data.studentId;
+      allow delete: if isOwner(resource.data.studentId) || isManager(resource.data.competitionAdminId);
+    }
+
+    /**
+     * @description Leaderboard Entries: Publicly readable; managed by competition admins.
+     * @path /leaderboard_entries/{leaderboardEntryId}
+     * @allow (list) For all authenticated users.
+     * @deny (create) If the creator is not the competition admin.
+     * @principle Public consumption with administrative control.
+     */
+    match /leaderboard_entries/{leaderboardEntryId} {
+      allow get, list: if isSignedIn();
+      allow create: if isManager(request.resource.data.competitionAdminId);
+      allow update: if isExistingManager(resource.data.competitionAdminId);
+      allow delete: if isExistingManager(resource.data.competitionAdminId);
+    }
+  }
+}

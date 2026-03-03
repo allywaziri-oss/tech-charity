@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -20,10 +21,10 @@ import {
   HelpCircle,
   Trophy,
   Loader2,
-  FileText,
   AlertCircle,
   RotateCcw,
-  Lock
+  Lock,
+  MessageSquare
 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
@@ -36,34 +37,38 @@ const mockLesson = {
   duration: 20, 
   description: "Learn to build high-performance, real-time donation trackers using Next.js Server Components and optimistic UI updates. This deep dive covers everything from database invalidation to client-side state transitions.",
   instructions: "1. Define a Server Action for data mutations in actions.ts.\n2. Use useOptimistic hook in your client component to provide instant feedback.\n3. Integrate revalidatePath to keep data fresh across all clients.\n4. Handle loading states with React Suspense.\n5. Implement error boundaries for robust action failure handling.",
+  quizPools: [
+    {
+      id: "qz1",
+      questions: [
+        { id: "q1", text: "What is the primary benefit of Server Actions?", options: ["Client only", "Zero-JS Form handling", "CSS speed", "Auto-image compression"], answer: 1 },
+        { id: "q2", text: "Which hook provides Optimistic UI?", options: ["useEffect", "useMemo", "useOptimistic", "useLayoutEffect"], answer: 2 }
+      ]
+    },
+    {
+      id: "qz2",
+      questions: [
+        { id: "q3", text: "Next.js 15 uses what for caching?", options: ["Manual Redis", "Dynamic IO", "No cache", "LocalStorage"], answer: 1 },
+        { id: "q4", text: "React Suspense is used for what?", options: ["Styling", "Data Loading", "Routing", "Compiling"], answer: 1 }
+      ]
+    }
+  ]
 }
-
-const initialQuizQuestions = [
-  {
-    id: 1,
-    question: "What is the primary benefit of using Server Actions for form submissions?",
-    options: ["Client-side only execution", "Zero-JS form handling and progressive enhancement", "Faster CSS rendering", "Automatically minifies images"],
-    answer: 1
-  },
-  {
-    id: 2,
-    question: "Which hook is used for implementing Optimistic UI updates in React?",
-    options: ["useEffect", "useMemo", "useOptimistic", "useLayoutEffect"],
-    answer: 2
-  }
-]
 
 export default function LessonViewer() {
   const [mounted, setMounted] = React.useState(false)
   const [isStarted, setIsStarted] = React.useState(false)
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
   const [isCompleted, setIsCompleted] = React.useState(false)
-  const [quizResult, setQuizResult] = React.useState<'pass' | 'fail' | null>(null)
-  const [selectedAnswers, setSelectedAnswers] = React.useState<Record<number, number>>({})
+  
+  // Quiz State
+  const [currentQuizIndex, setCurrentQuizIndex] = React.useState(0)
+  const [quizResult, setQuizResult] = React.useState<{ passed: boolean, score: number, total: number } | null>(null)
+  const [selectedAnswers, setSelectedAnswers] = React.useState<Record<string, number>>({})
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState("instructions")
   
-  // Progress Checklist State
+  // Progress Checklist
   const [checklist, setChecklist] = React.useState([
     { id: 1, text: "Configure Server Action", completed: false },
     { id: 2, text: "Implement useOptimistic", completed: false },
@@ -71,6 +76,7 @@ export default function LessonViewer() {
   ])
 
   const isChecklistComplete = checklist.every(item => item.completed)
+  const currentQuiz = mockLesson.quizPools[currentQuizIndex % mockLesson.quizPools.length]
 
   React.useEffect(() => {
     setMounted(true)
@@ -78,9 +84,7 @@ export default function LessonViewer() {
 
   React.useEffect(() => {
     if (!isStarted || timeLeft <= 0 || isCompleted) return
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1)
-    }, 1000)
+    const timer = setInterval(() => setTimeLeft((prev) => prev - 1), 1000)
     return () => clearInterval(timer)
   }, [isStarted, timeLeft, isCompleted])
 
@@ -92,7 +96,7 @@ export default function LessonViewer() {
 
   const handleStart = () => {
     setIsStarted(true)
-    toast({ title: "Focus Mode Active", description: "Your session has started." })
+    toast({ title: "Focus Mode Active", description: "Your timer has started." })
   }
 
   const toggleChecklistItem = (id: number) => {
@@ -105,185 +109,190 @@ export default function LessonViewer() {
     setIsSubmitting(true)
     setTimeout(() => {
       let correctCount = 0
-      initialQuizQuestions.forEach(q => {
+      currentQuiz.questions.forEach(q => {
         if (selectedAnswers[q.id] === q.answer) correctCount++
       })
       
-      const passed = correctCount === initialQuizQuestions.length
-      setQuizResult(passed ? 'pass' : 'fail')
+      const total = currentQuiz.questions.length
+      const passed = correctCount === total
+      
+      setQuizResult({ passed, score: correctCount, total })
       setIsSubmitting(false)
       
       if (passed) {
-        toast({ title: "Module Passed!", description: "Excellent work! You can proceed." })
-        setTimeout(() => setIsCompleted(true), 1500)
+        setIsCompleted(true)
+        toast({ title: "Module Passed!", description: "Curriculum requirements met." })
       } else {
         toast({ 
-          title: "Try Again", 
-          description: "Review the material and retake the quiz.",
+          title: "Score: " + Math.round((correctCount/total)*100) + "%", 
+          description: "Pool reset. Try the next randomized set.",
           variant: "destructive"
         })
       }
-    }, 1000)
+    }, 1500)
   }
 
   const handleRetryQuiz = () => {
+    // If they fail, we move to the next quiz pool for a different set of questions
+    setCurrentQuizIndex(prev => prev + 1)
     setQuizResult(null)
     setSelectedAnswers({})
+  }
+
+  const handleFullReset = () => {
+    // Force retake of entire module content
+    setIsStarted(false)
+    setChecklist(prev => prev.map(i => ({ ...i, completed: false })))
+    setQuizResult(null)
+    setSelectedAnswers({})
+    setActiveTab("instructions")
+    setTimeLeft(mockLesson.duration * 60)
   }
 
   if (!mounted) return null
 
   return (
-    <div className="flex flex-col h-[calc(100svh-4rem)] lg:h-[calc(100vh-4rem)] relative animate-in fade-in duration-500 overflow-hidden">
-      {/* FOCUS OVERLAY */}
+    <div className="flex flex-col h-[calc(100svh-4rem)] lg:h-[calc(100vh-4rem)] overflow-hidden animate-in fade-in duration-500">
+      {/* START OVERLAY */}
       {!isStarted && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 backdrop-blur-xl p-4">
-          <Card className="max-w-md w-full border-none shadow-2xl rounded-3xl overflow-hidden scale-in-center">
-            <CardHeader className="text-center bg-primary/5 pb-6 lg:pb-8 pt-8 lg:pt-10">
-              <div className="h-16 w-16 lg:h-20 lg:w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
-                <Zap className="h-8 w-8 lg:h-10 lg:w-10 text-primary" />
-              </div>
-              <CardTitle className="text-2xl lg:text-3xl font-headline">Ready to Focus?</CardTitle>
-              <CardDescription>Estimated Duration: {mockLesson.duration} mins</CardDescription>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-xl p-4">
+          <Card className="max-w-md w-full border-none shadow-2xl rounded-3xl overflow-hidden">
+            <CardHeader className="text-center bg-primary/5 p-10">
+              <Zap className="h-16 w-16 text-primary mx-auto mb-6 animate-pulse" />
+              <CardTitle className="text-3xl font-headline">Knowledge Focus</CardTitle>
+              <CardDescription>Estimated Completion: {mockLesson.duration} mins</CardDescription>
             </CardHeader>
-            <CardContent className="p-6 lg:p-8 text-center space-y-6">
-              <p className="text-sm lg:text-base text-muted-foreground leading-relaxed">
-                Dive into the interactive sandbox. Complete your tasks to unlock the module quiz and earn progress.
+            <CardContent className="p-10 text-center space-y-6">
+              <p className="text-muted-foreground leading-relaxed">
+                Complete the laboratory tasks to unlock the module assessment. A perfect score is required to advance.
               </p>
-              <Button onClick={handleStart} className="w-full h-12 lg:h-14 rounded-2xl text-base lg:text-lg font-bold shadow-lg shadow-primary/20 group">
-                <Play className="h-5 w-5 mr-2 fill-current transition-transform group-hover:scale-110" /> Begin Session
+              <Button onClick={handleStart} className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20">
+                <Play className="h-5 w-5 mr-2 fill-current" /> Initialize Session
               </Button>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 lg:p-4 bg-white/50 backdrop-blur-sm rounded-2xl border mb-4 shrink-0 gap-3 z-10">
+      {/* TOP STATUS BAR */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b shrink-0 gap-4 z-10">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild className="rounded-full h-8 w-8 lg:h-10 lg:w-10">
-            <Link href="/dashboard"><ArrowLeft className="h-4 w-4 lg:h-5 lg:w-5" /></Link>
+          <Button variant="ghost" size="icon" asChild className="rounded-full h-10 w-10">
+            <Link href="/dashboard"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
-          <div className="min-w-0">
-            <h1 className="text-sm lg:text-lg font-headline font-bold truncate">{mockLesson.title}</h1>
-            <p className="text-[10px] lg:text-xs text-muted-foreground uppercase tracking-widest font-bold truncate">{mockLesson.module}</p>
+          <div>
+            <h1 className="text-lg font-headline font-bold leading-none">{mockLesson.title}</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mt-1">{mockLesson.module}</p>
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-3 lg:gap-6">
+        <div className="flex items-center gap-4">
           <div className={cn(
-            "flex items-center gap-2 font-code font-bold text-sm lg:text-lg px-3 lg:px-4 py-1.5 lg:py-2 rounded-xl border transition-colors",
+            "flex items-center gap-2 font-code font-bold text-lg px-4 py-2 rounded-xl border transition-colors",
             timeLeft < 300 ? 'text-destructive bg-destructive/5 animate-pulse' : 'text-primary bg-primary/5'
           )}>
-            <Clock className="h-4 w-4 lg:h-5 lg:w-5" /> {formatTime(timeLeft)}
+            <Clock className="h-5 w-5" /> {formatTime(timeLeft)}
           </div>
           <Button 
-            className="rounded-xl px-4 lg:px-6 gap-2 text-xs lg:text-sm h-9 lg:h-11 flex-1 sm:flex-none shadow-sm" 
+            className="rounded-xl px-8 h-11 font-bold shadow-sm" 
             disabled={!isCompleted}
             asChild={isCompleted}
           >
             {isCompleted ? (
-              <Link href={`/courses/1/evaluation`}>Course Evaluation <ArrowRight className="h-4 w-4" /></Link>
+              <Link href={`/courses/1/evaluation`}>Complete Module <ArrowRight className="h-4 w-4 ml-2" /></Link>
             ) : (
-              <span>Locked <ArrowRight className="h-4 w-4 opacity-50" /></span>
+              <span>Progress Locked</span>
             )}
           </Button>
         </div>
-      </div>
+      </header>
 
-      {/* MAIN VIEWPORT */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 min-h-0 overflow-hidden pb-4">
+      {/* INDEPENDENT SCROLLING PANELS */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* LEFT PANEL: CONTENT & QUIZ */}
-        <Card className="flex-1 flex flex-col border-none shadow-sm rounded-3xl bg-white overflow-hidden min-h-0">
+        <div className="flex-1 flex flex-col border-r bg-white min-h-0">
           <Tabs value={activeTab} onValueChange={(val) => {
             if (val === "quiz" && !isChecklistComplete) {
-              toast({
-                title: "Tasks Incomplete",
-                description: "Complete all checklist items before taking the quiz.",
-                variant: "destructive"
-              })
+              toast({ title: "Tasks Pending", description: "Complete the laboratory checklist first.", variant: "destructive" })
               return
             }
             setActiveTab(val)
           }} className="flex-1 flex flex-col min-h-0">
-            <div className="px-4 lg:px-6 pt-4 lg:pt-6 shrink-0">
-              <TabsList className="bg-background/50 p-1 rounded-xl border h-10 lg:h-12 w-full sm:w-fit">
-                <TabsTrigger value="instructions" className="flex-1 sm:flex-none rounded-lg px-4 lg:px-8 text-xs lg:text-sm">Instructions</TabsTrigger>
+            <div className="px-6 pt-6 shrink-0">
+              <TabsList className="bg-slate-100 p-1 rounded-xl h-12">
+                <TabsTrigger value="instructions" className="rounded-lg px-8 text-sm">Study Material</TabsTrigger>
                 <TabsTrigger 
                   value="quiz" 
                   disabled={!isChecklistComplete}
-                  className="flex-1 sm:flex-none rounded-lg px-4 lg:px-8 text-xs lg:text-sm data-[state=disabled]:opacity-50"
+                  className="rounded-lg px-8 text-sm gap-2"
                 >
-                  {!isChecklistComplete && <Lock className="h-3 w-3 mr-2" />} Module Quiz
+                  {!isChecklistComplete && <Lock className="h-3 w-3" />} Module Assessment
                 </TabsTrigger>
               </TabsList>
             </div>
 
-            <TabsContent value="instructions" className="flex-1 overflow-y-auto mt-0 custom-scrollbar">
-              <div className="p-4 lg:p-8 space-y-8">
-                <div className="prose prose-sm max-w-none">
-                  <h3 className="text-xl lg:text-2xl font-headline font-bold text-foreground">What You'll Learn</h3>
-                  <p className="text-base lg:text-lg text-muted-foreground leading-relaxed">{mockLesson.description}</p>
-                  <div className="bg-primary/5 p-4 lg:p-6 rounded-2xl border border-primary/10 mt-6">
-                    <h4 className="font-headline font-bold text-primary mb-3 text-sm lg:text-base flex items-center gap-2">
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              <TabsContent value="instructions" className="p-8 space-y-8 mt-0">
+                <div className="space-y-6">
+                  <h3 className="text-2xl font-headline font-bold">Curriculum Objectives</h3>
+                  <p className="text-lg text-muted-foreground leading-relaxed">{mockLesson.description}</p>
+                  
+                  <div className="bg-slate-50 p-6 rounded-2xl border border-dashed">
+                    <h4 className="font-headline font-bold text-primary flex items-center gap-2 mb-4">
                       <Terminal className="h-4 w-4" /> Lab Requirements
                     </h4>
-                    <pre className="text-xs lg:text-sm font-code whitespace-pre-wrap text-foreground/80 leading-relaxed">{mockLesson.instructions}</pre>
+                    <pre className="text-sm font-code whitespace-pre-wrap leading-relaxed">{mockLesson.instructions}</pre>
                   </div>
                 </div>
                 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-headline font-bold text-sm lg:text-base">Progress Checklist</h4>
-                    {!isChecklistComplete && <Badge variant="secondary" className="text-[9px] uppercase">Required for Quiz</Badge>}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
+                  <h4 className="font-headline font-bold">Progress Checklist</h4>
+                  <div className="grid grid-cols-1 gap-3">
                     {checklist.map((item) => (
                       <div 
                         key={item.id} 
                         onClick={() => toggleChecklistItem(item.id)}
                         className={cn(
-                          "flex items-center gap-3 p-3 lg:p-4 rounded-xl border transition-all cursor-pointer select-none",
-                          item.completed ? 'bg-primary/5 border-primary/30 shadow-sm' : 'bg-background/50 border-border hover:border-primary/20'
+                          "flex items-center gap-4 p-5 rounded-2xl border transition-all cursor-pointer",
+                          item.completed ? 'bg-primary/5 border-primary/30' : 'bg-slate-50 border-transparent hover:border-slate-300'
                         )}
                       >
                         <div className={cn(
-                          "h-5 w-5 rounded-full border flex items-center justify-center transition-colors",
-                          item.completed ? 'bg-primary border-primary text-white' : 'bg-white border-border'
+                          "h-6 w-6 rounded-full border flex items-center justify-center transition-colors",
+                          item.completed ? 'bg-primary border-primary text-white' : 'bg-white border-slate-300'
                         )}>
-                          {item.completed && <CheckCircle2 className="h-3 w-3" />}
+                          {item.completed && <CheckCircle2 className="h-4 w-4" />}
                         </div>
-                        <span className={cn("text-xs lg:text-sm font-medium", item.completed ? 'text-primary' : 'text-foreground')}>
+                        <span className={cn("font-medium", item.completed ? 'text-primary' : 'text-slate-700')}>
                           {item.text}
                         </span>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-            </TabsContent>
+              </TabsContent>
 
-            <TabsContent value="quiz" className="flex-1 overflow-y-auto mt-0 custom-scrollbar">
-              <div className="p-4 lg:p-8">
+              <TabsContent value="quiz" className="p-8 mt-0">
                 {!quizResult ? (
-                  <div className="space-y-8">
-                    <div className="flex items-center gap-3 mb-4 lg:mb-6">
-                      <div className="h-8 w-8 lg:h-10 lg:w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                        <HelpCircle className="h-4 w-4 lg:h-5 lg:w-5" />
+                  <div className="space-y-8 animate-in slide-in-from-right duration-300">
+                    <div className="flex items-center gap-3">
+                      <HelpCircle className="h-8 w-8 text-primary" />
+                      <div>
+                        <h3 className="text-xl font-headline font-bold">Assessment Pool: {currentQuiz.id}</h3>
+                        <p className="text-sm text-muted-foreground">Select the correct answers to proceed.</p>
                       </div>
-                      <h3 className="text-lg lg:text-xl font-headline font-bold">Knowledge Check</h3>
                     </div>
-                    {initialQuizQuestions.map((q) => (
-                      <div key={q.id} className="space-y-4">
-                        <p className="font-medium text-base lg:text-lg">{q.id}. {q.question}</p>
+                    {currentQuiz.questions.map((q, idx) => (
+                      <div key={q.id} className="space-y-4 p-6 bg-slate-50 rounded-2xl">
+                        <p className="font-bold text-lg">{idx + 1}. {q.text}</p>
                         <RadioGroup 
                           onValueChange={(val) => setSelectedAnswers({ ...selectedAnswers, [q.id]: parseInt(val) })}
-                          className="grid grid-cols-1 gap-2 lg:gap-3"
+                          className="grid grid-cols-1 gap-2"
                         >
-                          {q.options.map((opt, idx) => (
-                            <div key={idx} className="flex items-center space-x-3 p-3 lg:p-4 rounded-xl border border-border/60 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer">
-                              <RadioGroupItem value={idx.toString()} id={`q${q.id}-opt${idx}`} />
-                              <Label htmlFor={`q${q.id}-opt${idx}`} className="flex-1 cursor-pointer text-xs lg:text-sm">{opt}</Label>
+                          {q.options.map((opt, i) => (
+                            <div key={i} className="flex items-center space-x-3 p-4 rounded-xl border bg-white hover:border-primary/40 transition-all cursor-pointer">
+                              <RadioGroupItem value={i.toString()} id={`q${q.id}-${i}`} />
+                              <Label htmlFor={`q${q.id}-${i}`} className="flex-1 cursor-pointer font-medium">{opt}</Label>
                             </div>
                           ))}
                         </RadioGroup>
@@ -291,115 +300,95 @@ export default function LessonViewer() {
                     ))}
                     <Button 
                       onClick={handleQuizSubmit} 
-                      className="w-full h-11 lg:h-12 rounded-xl font-bold mt-4 shadow-lg shadow-primary/10"
-                      disabled={isSubmitting || Object.keys(selectedAnswers).length < initialQuizQuestions.length}
+                      className="w-full h-14 rounded-2xl font-bold text-lg shadow-lg shadow-primary/10"
+                      disabled={isSubmitting || Object.keys(selectedAnswers).length < currentQuiz.questions.length}
                     >
-                      {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit for Approval"}
+                      {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify Understanding"}
                     </Button>
                   </div>
-                ) : quizResult === 'pass' ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 lg:p-8 space-y-6 animate-in zoom-in-95 duration-500">
-                    <div className="h-20 w-20 lg:h-24 lg:w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-                      <Trophy className="h-10 w-10 lg:h-12 lg:w-12 animate-bounce" />
+                ) : quizResult.passed ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center p-12 space-y-8 animate-in zoom-in-95 duration-500">
+                    <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                      <Trophy className="h-12 w-12 animate-bounce" />
                     </div>
-                    <div className="space-y-2">
-                      <h3 className="text-2xl lg:text-3xl font-headline font-bold text-foreground">Verified!</h3>
-                      <p className="text-sm text-muted-foreground max-w-sm">You've mastered these concepts. Return to the dashboard to see your updated progress.</p>
+                    <div className="space-y-3">
+                      <h3 className="text-3xl font-headline font-bold">Verified!</h3>
+                      <p className="text-muted-foreground max-w-sm">Score: {quizResult.score}/{quizResult.total}. Your proficiency in this module has been officially recorded.</p>
                     </div>
-                    <Button variant="outline" className="rounded-xl px-8 h-11 lg:h-12 font-bold gap-2" asChild>
+                    <Button className="rounded-2xl px-12 h-14 font-bold text-lg shadow-lg" asChild>
                       <Link href="/dashboard">Back to Dashboard</Link>
                     </Button>
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 lg:p-8 space-y-6 animate-in shake duration-500">
-                    <div className="h-16 w-16 lg:h-20 lg:w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
-                      <AlertCircle className="h-8 w-8 lg:h-10 lg:w-10" />
+                  <div className="h-full flex flex-col items-center justify-center text-center p-12 space-y-8 animate-in shake duration-500">
+                    <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
+                      <AlertCircle className="h-10 w-10" />
                     </div>
-                    <div className="space-y-2">
-                      <h3 className="text-xl lg:text-2xl font-headline font-bold text-foreground">Review Needed</h3>
-                      <p className="text-sm text-muted-foreground max-w-sm">A perfect score is required for module completion. Re-read the instructions and try again.</p>
+                    <div className="space-y-3">
+                      <h3 className="text-2xl font-headline font-bold">Review Required</h3>
+                      <p className="text-muted-foreground max-w-sm">Score: {quizResult.score}/{quizResult.total}. A perfect score is mandatory. Try the next randomized set.</p>
                     </div>
-                    <Button onClick={handleRetryQuiz} className="rounded-xl px-8 h-11 lg:h-12 font-bold gap-2">
-                      <RotateCcw className="h-4 w-4" /> Try Again
-                    </Button>
+                    <div className="flex flex-col w-full gap-3">
+                      <Button onClick={handleRetryQuiz} className="h-14 rounded-2xl font-bold text-lg gap-2">
+                        <RotateCcw className="h-5 w-5" /> Retake Different Pool
+                      </Button>
+                      <Button variant="ghost" onClick={handleFullReset} className="text-muted-foreground">
+                        Reset Module Progress
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
-            </TabsContent>
+            </div>
           </Tabs>
-        </Card>
+        </div>
 
         {/* RIGHT PANEL: INTERACTIVE SANDBOX */}
-        <Card className="flex-1 flex flex-col border-none shadow-sm rounded-3xl bg-[#1e1e1e] overflow-hidden min-h-0 relative">
-          <div className="flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-[#252526] border-b border-white/5 shrink-0 z-10">
-            <div className="flex gap-1.5">
-              <div className="h-2 w-2 lg:h-3 lg:w-3 rounded-full bg-red-500/50" />
-              <div className="h-2 w-2 lg:h-3 lg:w-3 rounded-full bg-yellow-500/50" />
-              <div className="h-2 w-2 lg:h-3 lg:w-3 rounded-full bg-green-500/50" />
+        <div className="flex-1 flex flex-col bg-[#1e1e1e] min-h-0">
+          <div className="flex items-center justify-between px-6 py-4 bg-[#252526] border-b border-white/5 shrink-0">
+            <div className="flex gap-2">
+              <div className="h-3 w-3 rounded-full bg-red-500/30" />
+              <div className="h-3 w-3 rounded-full bg-yellow-500/30" />
+              <div className="h-3 w-3 rounded-full bg-green-500/30" />
             </div>
-            <Badge variant="outline" className="border-white/20 text-white/60 bg-white/5 font-code text-[8px] lg:text-[10px] uppercase">actions.ts</Badge>
-            <div className="w-8 lg:w-12" />
+            <Badge variant="outline" className="border-white/10 text-white/40 font-code text-[10px]">actions.ts</Badge>
           </div>
           
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* EDITOR AREA */}
-            <div className="flex-1 overflow-hidden relative">
-              <textarea
-                className="absolute inset-0 w-full h-full bg-transparent text-white p-4 lg:p-8 font-code text-xs lg:text-sm outline-none resize-none selection:bg-primary/30 custom-scrollbar-dark"
-                placeholder="// Implement your logic here..."
-                spellCheck={false}
-                defaultValue={`export async function trackDonation(formData: FormData) {\n  'use server';\n  // Write code here...\n  const amount = formData.get('amount');\n  console.log(\`Donation of \${amount} received!\`);\n}`}
-              />
-            </div>
+          <div className="flex-1 flex flex-col min-h-0 relative">
+            <textarea
+              className="flex-1 w-full bg-transparent text-white p-8 font-code text-sm outline-none resize-none selection:bg-primary/30 custom-scrollbar-dark"
+              spellCheck={false}
+              defaultValue={`export async function trackDonation(formData: FormData) {\n  'use server';\n  // Write logic here...\n  const amount = formData.get('amount');\n  console.log(\`Received: \${amount}\`);\n}`}
+            />
 
-            {/* CONSOLE AREA */}
-            <div className="h-32 lg:h-48 bg-black/40 border-t border-white/5 p-4 lg:p-6 font-code text-[10px] lg:text-xs text-white/50 overflow-y-auto shrink-0 custom-scrollbar-dark">
-              <div className="flex items-center gap-2 text-primary font-bold mb-2 lg:mb-4 uppercase tracking-tighter">
-                <Terminal className="h-3 w-3 lg:h-4 lg:w-4" /> Live Runtime
+            {/* CONSOLE AREA - INDEPENDENTLY FIXED BOTTOM */}
+            <div className="h-48 bg-black/50 border-t border-white/5 p-6 font-code text-xs text-white/50 overflow-y-auto shrink-0 custom-scrollbar-dark">
+              <div className="flex items-center gap-2 text-primary font-bold mb-4 uppercase tracking-widest text-[10px]">
+                <Terminal className="h-4 w-4" /> Runtime Logs
               </div>
-              <p className="mb-0.5 animate-in fade-in slide-in-from-left duration-300">{"[system]"} Focus mode enabled...</p>
-              <p className="mb-0.5 animate-in fade-in slide-in-from-left duration-500">{"[system]"} Watching actions.ts for changes...</p>
+              <p className="opacity-40">{"[system]"} Secure focus environment activated...</p>
+              <p className="opacity-40">{"[system]"} Hot reloading actions.ts...</p>
               {isCompleted && (
-                <p className="text-green-400 mt-2 font-bold flex items-center gap-2 animate-in zoom-in duration-700">
-                  <Sparkles className="h-3 w-3" /> ✓ SUCCESS: Server Action validated with optimistic feedback.
+                <p className="text-green-400 mt-2 font-bold animate-in zoom-in duration-500">
+                  <Sparkles className="h-4 w-4 inline mr-2" /> SUCCESS: Module assessment passed.
                 </p>
               )}
             </div>
           </div>
 
-          {/* SANDBOX CONTROLS */}
-          <div className="p-3 lg:p-6 bg-[#252526] border-t border-white/5 flex justify-end shrink-0 z-10">
-            <Button 
-              className="rounded-xl font-bold px-6 lg:px-10 h-10 lg:h-12 gap-2 shadow-lg shadow-black/20 text-xs lg:text-sm transition-all hover:scale-105 active:scale-95" 
-              disabled={isCompleted}
-            >
-              <Sparkles className="h-4 w-4" /> Run Environment
+          <div className="p-6 bg-[#252526] border-t border-white/5 flex justify-end shrink-0">
+            <Button className="rounded-xl font-bold px-10 h-12 gap-2 shadow-2xl transition-all hover:scale-105 active:scale-95">
+              <Sparkles className="h-4 w-4" /> Execute Environment
             </Button>
           </div>
-        </Card>
+        </div>
       </div>
 
       <style jsx global>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #e2e8f0;
-          border-radius: 10px;
-        }
-        .custom-scrollbar-dark::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scrollbar-dark::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar-dark::-webkit-scrollbar-thumb {
-          background: #333;
-          border-radius: 10px;
-        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .custom-scrollbar-dark::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-dark::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
       `}</style>
     </div>
   )

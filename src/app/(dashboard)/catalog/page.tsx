@@ -11,12 +11,14 @@ import {
   Clock, 
   User, 
   BookOpen, 
-  Check
+  Check,
+  PlusCircle
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+import { toast } from "@/hooks/use-toast"
 
-const courses = [
+const initialCourses = [
   {
     id: "1",
     title: "Introduction to Charity Tech",
@@ -80,6 +82,7 @@ const courses = [
 ]
 
 export default function CourseCatalog() {
+  const [courses, setCourses] = React.useState(initialCourses)
   const [activeCategory, setActiveCategory] = React.useState("All")
   const [searchQuery, setSearchQuery] = React.useState("")
 
@@ -89,6 +92,14 @@ export default function CourseCatalog() {
                          course.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
+
+  const handleEnroll = (id: string) => {
+    setCourses(prev => prev.map(c => c.id === id ? { ...c, enrolled: true } : c))
+    toast({
+      title: "Successfully Enrolled",
+      description: "You can now start learning from your dashboard.",
+    })
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -174,7 +185,9 @@ export default function CourseCatalog() {
                   </Link>
                 </Button>
               ) : (
-                <Button className="w-full rounded-xl font-bold">Enroll Now</Button>
+                <Button onClick={() => handleEnroll(course.id)} className="w-full rounded-xl font-bold gap-2">
+                  <PlusCircle className="h-4 w-4" /> Enroll Now
+                </Button>
               )}
             </CardFooter>
           </Card>

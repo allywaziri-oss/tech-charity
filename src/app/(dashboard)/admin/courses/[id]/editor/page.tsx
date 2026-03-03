@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
 import { 
   Plus, 
   Video, 
@@ -235,8 +236,8 @@ export default function CourseModuleEditor() {
                     
                     <div className="space-y-2">
                       <Label className="font-headline font-bold text-foreground">Content Description</Label>
-                      <textarea 
-                        className="w-full min-h-[200px] p-4 rounded-xl border border-background bg-background/30 focus:bg-white transition-all outline-none focus:ring-1 focus:ring-primary font-body text-lg"
+                      <Textarea 
+                        className="min-h-[200px] p-4 rounded-xl border-background bg-background/30 focus:bg-white transition-all font-body text-lg"
                         placeholder="Explain what learners will experience in this module..."
                         value={activeModule?.description || ""}
                         onChange={(e) => handleUpdateDescription(e.target.value)}

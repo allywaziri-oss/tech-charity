@@ -27,7 +27,9 @@ import {
   ChevronRight,
   Zap,
   Globe,
-  Bell
+  Bell,
+  X,
+  Loader2
 } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
 import { format } from "date-fns"
@@ -38,50 +40,98 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-
-const events = [
-  {
-    id: "1",
-    title: "UI Design for Charities Workshop",
-    type: "Workshop",
-    date: new Date(),
-    startTime: "4:00 PM",
-    duration: "90 min",
-    attendees: 42,
-    status: "Live",
-    module: "Charity Tech Basics",
-    instructor: "Sarah Jenkins"
-  },
-  {
-    id: "2",
-    title: "Global Codeathon Competition",
-    type: "Competition",
-    date: new Date(Date.now() + 86400000),
-    startTime: "10:00 AM",
-    duration: "4 hours",
-    attendees: 156,
-    status: "Upcoming",
-    module: "Fullstack Projects",
-    instructor: "David Miller"
-  },
-  {
-    id: "3",
-    title: "Next.js 15 Q&A Session",
-    type: "Q&A",
-    date: new Date(Date.now() + 172800000),
-    startTime: "2:00 PM",
-    duration: "60 min",
-    attendees: 89,
-    status: "Scheduled",
-    module: "Web Dev Advanced",
-    instructor: "Chris Evans"
-  }
-]
+import { useFirestore, useUser, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase"
+import { collection, doc, setDoc, query, orderBy, deleteDoc, updateDoc } from "firebase/firestore"
+import { toast } from "@/hooks/use-toast"
 
 export default function AdminEvents() {
+  const db = useFirestore()
+  const { user } = useUser()
   const [date, setDate] = React.useState<Date | undefined>(new Date())
   const [activeTab, setActiveTab] = React.useState("schedule")
+  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  
+  // Form State
+  const [newSession, setNewSession] = React.useState({
+    name: "",
+    description: "",
+    videoUrl: "",
+  })
+
+  // Fetch real sessions from Firestore
+  const sessionsQuery = useMemoFirebase(() => query(
+    collection(db, "live_sessions"),
+    orderBy("playback.lastUpdated", "desc")
+  ), [db])
+  const { data: sessions, isLoading } = useCollection(sessionsQuery)
+
+  const handleCreateSession = async () => {
+    if (!newSession.name || !newSession.videoUrl || !user) {
+      toast({ title: "Validation Error", description: "Title and Video URL are required.", variant: "destructive" })
+      return
+    }
+
+    setIsSubmitting(true)
+    const sessionId = doc(collection(db, "live_sessions")).id
+    const sessionRef = doc(db, "live_sessions", sessionId)
+
+    const payload = {
+      id: sessionId,
+      name: newSession.name,
+      description: newSession.description,
+      status: "live",
+      instructorId: user.uid,
+      videoUrl: newSession.videoUrl,
+      playback: {
+        isPlaying: false,
+        currentTime: 0,
+        lastUpdated: new Date().toISOString()
+      },
+      controls: {
+        isChatDisabled: false,
+        isMicDisabled: false,
+        isCamDisabled: false
+      }
+    }
+
+    setDoc(sessionRef, payload)
+      .then(() => {
+        toast({ title: "Stream Scheduled", description: "The session has been added to the broadcast hub." })
+        setIsCreateModalOpen(false)
+        setNewSession({ name: "", description: "", videoUrl: "" })
+      })
+      .catch((err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: sessionRef.path,
+          operation: 'create',
+          requestResourceData: payload
+        }))
+      })
+      .finally(() => setIsSubmitting(false))
+  }
+
+  const handleDeleteSession = (id: string) => {
+    const docRef = doc(db, "live_sessions", id)
+    deleteDoc(docRef).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: docRef.path,
+        operation: 'delete'
+      }))
+    })
+    toast({ title: "Session Removed", description: "The broadcast has been deleted." })
+  }
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500 pb-24">
@@ -94,7 +144,7 @@ export default function AdminEvents() {
           <Button variant="outline" className="rounded-xl h-12 border-slate-200 shadow-sm bg-white hover:bg-slate-50 font-bold">
             <CalendarIcon className="h-4 w-4 mr-2" /> Global Calendar
           </Button>
-          <Button className="rounded-xl gap-2 h-12 px-8 font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform">
+          <Button onClick={() => setIsCreateModalOpen(true)} className="rounded-xl gap-2 h-12 px-8 font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform">
             <Plus className="h-5 w-5" /> Schedule Stream
           </Button>
         </div>
@@ -117,67 +167,79 @@ export default function AdminEvents() {
             </div>
 
             <TabsContent value="schedule" className="mt-0 space-y-6">
-              {events.map((event) => (
-                <Card key={event.id} className="border-none shadow-sm rounded-[32px] bg-white overflow-hidden group hover:shadow-md transition-all border border-slate-50">
-                  <div className="flex flex-col sm:flex-row">
-                    <div className={cn(
-                      "w-full sm:w-36 flex flex-col items-center justify-center p-8 shrink-0 transition-colors",
-                      event.status === "Live" ? "bg-destructive text-white" : "bg-slate-50 text-slate-400 group-hover:bg-slate-100"
-                    )}>
-                      {event.status === "Live" ? (
-                        <Radio className="h-10 w-10 mb-2 animate-pulse" />
-                      ) : (
-                        <CalendarIcon className="h-10 w-10 mb-2" />
-                      )}
-                      <span className="text-3xl font-headline font-bold leading-none">{format(event.date, 'dd')}</span>
-                      <span className="text-[10px] uppercase font-bold tracking-[0.2em] mt-1.5">{format(event.date, 'MMM')}</span>
-                    </div>
-                    
-                    <CardContent className="flex-1 p-6 sm:p-8 flex flex-col xl:flex-row gap-6 items-start xl:items-center">
-                      <div className="flex-1 space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[9px] font-bold uppercase tracking-wider h-6 px-3">
-                            {event.type}
-                          </Badge>
-                          {event.status === "Live" && (
-                            <Badge className="bg-destructive/10 text-destructive border-none text-[9px] font-bold uppercase tracking-wider h-6 px-3">
-                              Active
-                            </Badge>
-                          )}
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-headline font-bold text-foreground leading-tight group-hover:text-primary transition-colors">{event.title}</h3>
-                        <div className="flex flex-wrap items-center gap-6 text-xs text-muted-foreground font-medium">
-                          <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> {event.startTime}</span>
-                          <span className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {event.attendees} Reg.</span>
-                          <span className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary" /> {event.module}</span>
-                        </div>
+              {isLoading ? (
+                <div className="py-20 flex flex-col items-center justify-center text-muted-foreground space-y-4">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <p className="font-medium">Synchronizing broadcast data...</p>
+                </div>
+              ) : sessions?.length === 0 ? (
+                <Card className="border-dashed border-2 p-12 text-center rounded-[32px] bg-slate-50/50">
+                   <Video className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+                   <p className="text-slate-500 font-bold">No streams scheduled.</p>
+                   <Button variant="link" onClick={() => setIsCreateModalOpen(true)} className="text-primary font-bold">Create your first broadcast</Button>
+                </Card>
+              ) : (
+                sessions?.map((event: any) => (
+                  <Card key={event.id} className="border-none shadow-sm rounded-[32px] bg-white overflow-hidden group hover:shadow-md transition-all border border-slate-50">
+                    <div className="flex flex-col sm:flex-row">
+                      <div className={cn(
+                        "w-full sm:w-36 flex flex-col items-center justify-center p-8 shrink-0 transition-colors",
+                        event.status === "live" ? "bg-destructive text-white" : "bg-slate-50 text-slate-400 group-hover:bg-slate-100"
+                      )}>
+                        {event.status === "live" ? (
+                          <Radio className="h-10 w-10 mb-2 animate-pulse" />
+                        ) : (
+                          <CalendarIcon className="h-10 w-10 mb-2" />
+                        )}
+                        <span className="text-3xl font-headline font-bold leading-none">{format(new Date(event.playback?.lastUpdated || Date.now()), 'dd')}</span>
+                        <span className="text-[10px] uppercase font-bold tracking-[0.2em] mt-1.5">{format(new Date(event.playback?.lastUpdated || Date.now()), 'MMM')}</span>
                       </div>
                       
-                      <div className="flex items-center gap-3 w-full sm:w-auto pt-2 xl:pt-0">
-                        {event.status === "Live" ? (
-                          <Button className="rounded-2xl bg-destructive hover:bg-destructive/90 text-white font-bold h-12 px-8 flex-1 sm:flex-none gap-2 shadow-lg">
-                            <Monitor className="h-4 w-4" /> Monitor
-                          </Button>
-                        ) : (
-                          <Button variant="outline" className="rounded-2xl font-bold h-12 px-8 flex-1 sm:flex-none border-slate-200 hover:bg-slate-50">
-                            Configure
-                          </Button>
-                        )}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-slate-50 hover:bg-slate-100"><MoreVertical className="h-5 w-5" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="rounded-2xl p-2 min-w-[180px] shadow-2xl border-none">
-                            <DropdownMenuItem className="rounded-xl gap-2 h-10 font-bold"><PlayCircle className="h-4 w-4 text-primary" /> Quick Launch</DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-2 h-10 font-bold"><Settings2 className="h-4 w-4" /> Settings</DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-2 h-10 font-bold text-destructive"><Trash2 className="h-4 w-4" /> Cancel</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </CardContent>
-                  </div>
-                </Card>
-              ))}
+                      <CardContent className="flex-1 p-6 sm:p-8 flex flex-col xl:flex-row gap-6 items-start xl:items-center">
+                        <div className="flex-1 space-y-3 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[9px] font-bold uppercase tracking-wider h-6 px-3">
+                              Broadcast
+                            </Badge>
+                            {event.status === "live" && (
+                              <Badge className="bg-destructive/10 text-destructive border-none text-[9px] font-bold uppercase tracking-wider h-6 px-3">
+                                Active
+                              </Badge>
+                            )}
+                          </div>
+                          <h3 className="text-xl sm:text-2xl font-headline font-bold text-foreground leading-tight group-hover:text-primary transition-colors truncate">{event.name}</h3>
+                          <div className="flex flex-wrap items-center gap-6 text-xs text-muted-foreground font-medium">
+                            <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> {format(new Date(event.playback?.lastUpdated || Date.now()), 'h:mm a')}</span>
+                            <span className="flex items-center gap-2"><LinkIcon className="h-4 w-4 text-primary" /> Synchronized Feed</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-3 w-full sm:w-auto pt-2 xl:pt-0">
+                          {event.status === "live" ? (
+                            <Button className="rounded-2xl bg-destructive hover:bg-destructive/90 text-white font-bold h-12 px-8 flex-1 sm:flex-none gap-2 shadow-lg">
+                              <Monitor className="h-4 w-4" /> Monitor
+                            </Button>
+                          ) : (
+                            <Button variant="outline" className="rounded-2xl font-bold h-12 px-8 flex-1 sm:flex-none border-slate-200 hover:bg-slate-50">
+                              Configure
+                            </Button>
+                          )}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-slate-50 hover:bg-slate-100"><MoreVertical className="h-5 w-5" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="rounded-2xl p-2 min-w-[180px] shadow-2xl border-none">
+                              <DropdownMenuItem className="rounded-xl gap-2 h-10 font-bold"><PlayCircle className="h-4 w-4 text-primary" /> Quick Launch</DropdownMenuItem>
+                              <DropdownMenuItem className="rounded-xl gap-2 h-10 font-bold"><Settings2 className="h-4 w-4" /> Settings</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDeleteSession(event.id)} className="rounded-xl gap-2 h-10 font-bold text-destructive"><Trash2 className="h-4 w-4" /> Delete</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </CardContent>
+                    </div>
+                  </Card>
+                ))
+              )}
             </TabsContent>
           </Tabs>
         </div>
@@ -237,24 +299,65 @@ export default function AdminEvents() {
               </div>
             </CardContent>
           </Card>
-
-          <Card className="border-none shadow-2xl rounded-[40px] bg-primary text-white overflow-hidden group cursor-pointer relative">
-            <CardContent className="p-10 space-y-6 relative z-10">
-              <div className="h-14 w-14 rounded-2xl bg-white/20 flex items-center justify-center group-hover:rotate-12 transition-transform">
-                <Plus className="h-8 w-8" />
-              </div>
-              <div>
-                <h4 className="text-2xl font-headline font-bold">New Broadcast</h4>
-                <p className="text-white/60 text-sm mt-2 font-medium">Instantly initialize a secure streaming room for ad-hoc briefing.</p>
-              </div>
-              <Button variant="secondary" className="w-full h-14 rounded-2xl font-bold gap-2 shadow-xl hover:bg-white transition-all">
-                Launch Now <ArrowRight className="h-4 w-4" />
-              </Button>
-            </CardContent>
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-3xl -mr-16 -mt-16" />
-          </Card>
         </div>
       </div>
+
+      {/* Create Stream Dialog */}
+      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+        <DialogContent className="max-w-xl rounded-[40px] p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="p-10 bg-slate-900 text-white relative">
+            <DialogTitle className="text-3xl font-headline font-bold">Schedule Broadcast</DialogTitle>
+            <DialogDescription className="text-white/40 mt-2">Initialize a new synchronized session.</DialogDescription>
+            <Button variant="ghost" size="icon" onClick={() => setIsCreateModalOpen(false)} className="absolute right-6 top-6 text-white/40 hover:text-white rounded-full">
+              <X className="h-6 w-6" />
+            </Button>
+          </DialogHeader>
+
+          <div className="p-10 space-y-8">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Title</Label>
+                <Input 
+                  placeholder="e.g., UI Design Workshop" 
+                  value={newSession.name}
+                  onChange={(e) => setNewSession({...newSession, name: e.target.value})}
+                  className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Video Source URL</Label>
+                <div className="relative">
+                  <LinkIcon className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input 
+                    placeholder="YouTube, Vimeo, or MP4 link..." 
+                    value={newSession.videoUrl}
+                    onChange={(e) => setNewSession({...newSession, videoUrl: e.target.value})}
+                    className="h-14 rounded-2xl bg-slate-50 border-none pl-14 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Description (Optional)</Label>
+                <Textarea 
+                  placeholder="What is this session about?" 
+                  value={newSession.description}
+                  onChange={(e) => setNewSession({...newSession, description: e.target.value})}
+                  className="rounded-2xl bg-slate-50 border-none min-h-[120px] p-6 text-sm"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="flex-row gap-4">
+              <Button variant="ghost" onClick={() => setIsCreateModalOpen(false)} className="h-14 rounded-2xl font-bold flex-1">Cancel</Button>
+              <Button onClick={handleCreateSession} disabled={isSubmitting} className="h-14 rounded-2xl font-bold flex-[2] gap-2 shadow-lg shadow-primary/20">
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <PlayCircle className="h-5 w-5" />} Initialize Hub
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

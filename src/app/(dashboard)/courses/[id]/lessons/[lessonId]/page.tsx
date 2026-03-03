@@ -16,9 +16,12 @@ import {
   Send,
   Loader2,
   CheckCircle2,
-  RotateCcw
+  RotateCcw,
+  Sparkles,
+  Zap
 } from "lucide-react"
 import Link from "next/link"
+import { toast } from "@/hooks/use-toast"
 
 const mockLesson = {
   id: "1",
@@ -35,23 +38,43 @@ const initialCode = "// Write your code here...\n\nexport async function submitD
 export default function LessonViewer() {
   const params = useParams()
   const router = useRouter()
+  const [isStarted, setIsStarted] = React.useState(false)
   const [timeLeft, setTimeLeft] = React.useState(mockLesson.duration * 60)
   const [code, setCode] = React.useState(initialCode)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isCompleted, setIsCompleted] = React.useState(false)
+  const [nextLessonCountdown, setNextLessonCountdown] = React.useState<number | null>(null)
 
+  // Timer effect: Only runs when session is started and not completed
   React.useEffect(() => {
-    if (mockLesson.type !== 'sandbox' || timeLeft <= 0 || isCompleted) return
+    if (!isStarted || timeLeft <= 0 || isCompleted) return
     const timer = setInterval(() => {
       setTimeLeft((prev) => Math.max(0, prev - 1))
     }, 1000)
     return () => clearInterval(timer)
-  }, [timeLeft, isCompleted])
+  }, [isStarted, timeLeft, isCompleted])
+
+  // Countdown to next lesson once approved
+  React.useEffect(() => {
+    if (nextLessonCountdown === null || nextLessonCountdown <= 0) return
+    const timer = setInterval(() => {
+      setNextLessonCountdown(prev => (prev !== null ? prev - 1 : null))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [nextLessonCountdown])
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const handleStartSession = () => {
+    setIsStarted(true)
+    toast({
+      title: "Session Started",
+      description: "Good luck with your challenge!",
+    })
   }
 
   const handleSubmit = () => {
@@ -60,17 +83,54 @@ export default function LessonViewer() {
     setTimeout(() => {
       setIsSubmitting(false)
       setIsCompleted(true)
+      toast({
+        title: "Session Approved!",
+        description: "Excellent work! Your code passed all validation tests.",
+      })
     }, 2000)
   }
 
   const handleReset = () => {
     setCode(initialCode)
     setIsCompleted(false)
+    setIsStarted(false)
     setTimeLeft(mockLesson.duration * 60)
+    setNextLessonCountdown(null)
+  }
+
+  const handleNextLesson = () => {
+    setNextLessonCountdown(5)
+    toast({
+      title: "Preparing Next Session",
+      description: "Your next module will load in 5 seconds.",
+    })
   }
 
   return (
-    <div className="flex flex-col gap-6 h-[calc(100vh-120px)] animate-in fade-in duration-500">
+    <div className="flex flex-col gap-6 h-[calc(100vh-120px)] animate-in fade-in duration-500 relative">
+      {/* Start Session Overlay */}
+      {!isStarted && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm rounded-2xl border-2 border-dashed border-primary/20 m-[-8px]">
+          <Card className="max-w-md border-none shadow-2xl rounded-3xl overflow-hidden animate-in zoom-in-95 duration-300">
+            <CardHeader className="text-center bg-primary/5 pb-8 pt-10">
+              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Zap className="h-10 w-10 text-primary animate-pulse" />
+              </div>
+              <CardTitle className="text-2xl font-headline font-bold">Ready to Start?</CardTitle>
+              <CardDescription>Estimated time: {mockLesson.duration} minutes</CardDescription>
+            </CardHeader>
+            <CardContent className="p-8 space-y-6 text-center">
+              <p className="text-muted-foreground">
+                This sandbox session will test your skills in building real-time dashboards with Server Actions.
+              </p>
+              <Button onClick={handleStartSession} className="w-full h-14 rounded-2xl text-lg font-bold gap-3 shadow-lg shadow-primary/20">
+                <Play className="h-5 w-5 fill-current" /> Start New Session
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between shrink-0">
         <div className="flex items-center gap-4">
@@ -83,13 +143,24 @@ export default function LessonViewer() {
           </div>
         </div>
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2 text-primary font-code font-bold text-xl bg-primary/5 px-4 py-2 rounded-xl border border-primary/10">
+          <div className={`flex items-center gap-2 font-code font-bold text-xl px-4 py-2 rounded-xl border transition-colors ${
+            timeLeft < 300 ? 'text-destructive bg-destructive/5 border-destructive/10' : 'text-primary bg-primary/5 border-primary/10'
+          }`}>
             <Clock className="h-5 w-5" />
             {formatTime(timeLeft)}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl" onClick={handleReset}><RotateCcw className="h-4 w-4 mr-2" /> Reset</Button>
-            <Button className="rounded-xl px-6 gap-2">Next Lesson <ArrowRight className="h-4 w-4" /></Button>
+            <Button variant="outline" className="rounded-xl" onClick={handleReset}>
+              <RotateCcw className="h-4 w-4 mr-2" /> Reset
+            </Button>
+            <Button 
+              className="rounded-xl px-6 gap-2" 
+              onClick={handleNextLesson}
+              disabled={!isCompleted || nextLessonCountdown !== null}
+            >
+              {nextLessonCountdown !== null ? `Loading in ${nextLessonCountdown}s` : "Next Lesson"} 
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </div>
@@ -118,15 +189,23 @@ export default function LessonViewer() {
             </div>
             
             <div className="pt-6 border-t">
-              <h4 className="font-headline font-bold text-foreground mb-4">Learning Objectives</h4>
-              <ul className="space-y-2">
-                {["Understand Server Actions", "Implement Optimistic Updates", "Handle Server Validation"].map((obj, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                    {obj}
-                  </li>
+              <h4 className="font-headline font-bold text-foreground mb-4 font-headline">Session Goals</h4>
+              <div className="space-y-3">
+                {[
+                  "Understand Server Actions", 
+                  "Implement Optimistic Updates", 
+                  "Handle Server Validation"
+                ].map((obj, i) => (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-background/50 border border-border/40">
+                    <div className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 ${
+                      isCompleted ? 'bg-primary text-white' : 'bg-primary/10 text-primary'
+                    }`}>
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <span className="text-sm font-medium">{obj}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -149,28 +228,52 @@ export default function LessonViewer() {
               className="flex-1 bg-transparent text-white p-6 font-code text-sm outline-none resize-none selection:bg-primary/30"
               spellCheck={false}
               placeholder="// Type your solution here..."
+              disabled={!isStarted || isCompleted}
             />
             
-            <div className="h-32 bg-black/40 border-t border-white/5 p-4 font-code text-[11px] overflow-y-auto">
-              <div className="text-primary font-bold mb-2">OUTPUT CONSOLE</div>
+            <div className="h-40 bg-black/40 border-t border-white/5 p-4 font-code text-[11px] overflow-y-auto">
+              <div className="flex items-center justify-between mb-3 border-b border-white/5 pb-2">
+                <div className="text-primary font-bold">OUTPUT CONSOLE</div>
+                {isCompleted && <Badge className="bg-green-500/20 text-green-400 border-none text-[9px]">SESSION APPROVED</Badge>}
+              </div>
               {isSubmitting ? (
-                <div className="text-white/40 animate-pulse">Running tests on your server action...</div>
+                <div className="text-white/40 animate-pulse flex items-center gap-2">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Running tests on your server action...
+                </div>
               ) : isCompleted ? (
-                <div className="text-green-400">✓ All tests passed! Donation action successfully implemented and optimistic updates verified.</div>
+                <div className="space-y-1">
+                  <div className="text-green-400">✓ Test Case 1: submitDonation defined</div>
+                  <div className="text-green-400">✓ Test Case 2: Server Action directive found</div>
+                  <div className="text-green-400">✓ Test Case 3: Optimistic UI verified</div>
+                  <div className="mt-4 p-3 bg-green-500/10 border border-green-500/20 rounded-lg text-green-300">
+                    Excellent work! You've successfully completed this module. Click 'Next Lesson' to continue your journey.
+                  </div>
+                </div>
               ) : (
-                <div className="text-white/60">Ready. Click "Run Sandbox" to test your code.</div>
+                <div className="text-white/60">
+                  {isStarted ? "Waiting for your code... Click 'Run Sandbox' to verify." : "Please start the session to begin."}
+                </div>
               )}
             </div>
           </CardContent>
           <div className="p-4 bg-[#252526] border-t border-white/5 flex justify-between items-center">
-            <div className="text-xs text-white/40 italic">Changes saved automatically</div>
+            <div className="text-xs text-white/40 italic">
+              {isStarted ? "Session Active" : "Session Pending"}
+            </div>
             <Button 
               onClick={handleSubmit} 
-              disabled={isSubmitting || isCompleted}
+              disabled={!isStarted || isSubmitting || isCompleted}
               className="rounded-xl font-bold gap-2 px-8"
             >
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-              {isCompleted ? "Completed" : isSubmitting ? "Running Tests..." : "Run Sandbox"}
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isCompleted ? (
+                <Sparkles className="h-4 w-4" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              {isCompleted ? "Success!" : isSubmitting ? "Testing..." : "Run Sandbox"}
             </Button>
           </div>
         </Card>

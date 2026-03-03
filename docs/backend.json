@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "LiveSession": {
@@ -38,13 +39,21 @@
         },
         "instructorId": {
           "type": "string",
-          "description": "Reference to the UserProfile of the instructor leading this live session. (Relationship: UserProfile 1:N LiveSession)"
+          "description": "Reference to the UserProfile of the instructor leading this live session."
         },
         "linkedCourseModuleIds": {
           "type": "array",
-          "description": "References to CourseModule entities that are relevant or prerequisite for this live session. (Relationship: CourseModule N:N LiveSession)",
+          "description": "References to CourseModule entities.",
           "items": {
             "type": "string"
+          }
+        },
+        "controls": {
+          "type": "object",
+          "properties": {
+            "isMutedAll": { "type": "boolean" },
+            "isCamDisabledAll": { "type": "boolean" },
+            "isChatDisabled": { "type": "boolean" }
           }
         }
       },
@@ -59,199 +68,19 @@
         "instructorId"
       ]
     },
-    "Competition": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Competition",
+    "LiveSessionMessage": {
+      "title": "LiveSessionMessage",
       "type": "object",
-      "description": "Represents a scheduled competitive event with specific challenges, rules, and scoring.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Competition entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name or title of the competition."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the competition, its objectives, and challenges."
-        },
-        "scheduledStartTime": {
-          "type": "string",
-          "description": "The planned date and time when the competition is scheduled to begin.",
-          "format": "date-time"
-        },
-        "durationMinutes": {
-          "type": "number",
-          "description": "The allowed duration for the competition in minutes."
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the competition (e.g., 'upcoming', 'live', 'grading', 'completed', 'cancelled')."
-        },
-        "rules": {
-          "type": "string",
-          "description": "A comprehensive set of rules governing the competition."
-        },
-        "scoringMethod": {
-          "type": "string",
-          "description": "Description of how participants' submissions will be scored."
-        },
-        "adminId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the administrator managing this competition. (Relationship: UserProfile 1:N Competition)"
-        },
-        "linkedCourseModuleIds": {
-          "type": "array",
-          "description": "References to CourseModule entities that are relevant or prerequisite for this competition. (Relationship: CourseModule N:N Competition)",
-          "items": {
-            "type": "string"
-          }
-        }
+        "id": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userAvatar": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "scheduledStartTime",
-        "durationMinutes",
-        "status",
-        "rules",
-        "scoringMethod",
-        "adminId"
-      ]
-    },
-    "StudentLiveSessionEnrollment": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "StudentLiveSessionEnrollment",
-      "type": "object",
-      "description": "Tracks a student's enrollment and attendance status for a specific live training session.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StudentLiveSessionEnrollment entity."
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the student enrolled in the session. (Relationship: UserProfile 1:N StudentLiveSessionEnrollment)"
-        },
-        "liveSessionId": {
-          "type": "string",
-          "description": "Reference to the LiveSession entity. (Relationship: LiveSession 1:N StudentLiveSessionEnrollment)"
-        },
-        "enrollmentDateTime": {
-          "type": "string",
-          "description": "The date and time when the student enrolled in the live session.",
-          "format": "date-time"
-        },
-        "attendanceStatus": {
-          "type": "string",
-          "description": "The attendance status of the student for the session (e.g., 'enrolled', 'attended', 'absent', 'late')."
-        }
-      },
-      "required": [
-        "id",
-        "studentId",
-        "liveSessionId",
-        "enrollmentDateTime",
-        "attendanceStatus"
-      ]
-    },
-    "CompetitionSubmission": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "CompetitionSubmission",
-      "type": "object",
-      "description": "Stores a student's submitted solution or attempt for a competition.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the CompetitionSubmission entity."
-        },
-        "competitionId": {
-          "type": "string",
-          "description": "Reference to the Competition entity to which this submission belongs. (Relationship: Competition 1:N CompetitionSubmission)"
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the student who made the submission. (Relationship: UserProfile 1:N CompetitionSubmission)"
-        },
-        "submissionDateTime": {
-          "type": "string",
-          "description": "The date and time when the submission was made.",
-          "format": "date-time"
-        },
-        "codeContent": {
-          "type": "string",
-          "description": "The actual code or content submitted by the student for the competition."
-        },
-        "outputLog": {
-          "type": "string",
-          "description": "The output log generated from executing the submitted code, if applicable."
-        },
-        "score": {
-          "type": "number",
-          "description": "The score received for this specific submission."
-        },
-        "feedback": {
-          "type": "string",
-          "description": "Any feedback provided to the student regarding their submission."
-        },
-        "status": {
-          "type": "string",
-          "description": "The processing status of the submission (e.g., 'submitted', 'grading', 'graded', 'failed')."
-        }
-      },
-      "required": [
-        "id",
-        "competitionId",
-        "studentId",
-        "submissionDateTime",
-        "codeContent",
-        "score",
-        "status"
-      ]
-    },
-    "LeaderboardEntry": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "LeaderboardEntry",
-      "type": "object",
-      "description": "Represents a student's final score and rank for a completed competition, used to populate leaderboards.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the LeaderboardEntry entity."
-        },
-        "competitionId": {
-          "type": "string",
-          "description": "Reference to the Competition entity this entry belongs to. (Relationship: Competition 1:N LeaderboardEntry)"
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the UserProfile of the student for this leaderboard entry. (Relationship: UserProfile 1:N LeaderboardEntry)"
-        },
-        "finalScore": {
-          "type": "number",
-          "description": "The student's best or final score achieved in the competition."
-        },
-        "rank": {
-          "type": "number",
-          "description": "The student's rank within the competition leaderboard."
-        },
-        "lastUpdateDateTime": {
-          "type": "string",
-          "description": "The date and time when this leaderboard entry was last updated (e.g., after final grading or tie-breaking).",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "competitionId",
-        "studentId",
-        "finalScore",
-        "rank",
-        "lastUpdateDateTime"
-      ]
+      "required": ["id", "sessionId", "userId", "userName", "text", "timestamp"]
     }
   },
   "auth": {
@@ -263,118 +92,42 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "user",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. Not explicitly defined in schema but fundamental for userId references. Includes denormalized 'roles_admin' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user (from Firebase Authentication `request.auth.uid`)."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_admin/{adminId}",
-        "definition": {
-          "entityName": "roles_admin",
-          "schema": {
-            "$ref": "#/backend/entities/UserRole"
-          },
-          "description": "Collection for DBAC. Existence of a document at `/roles_admin/{uid}` grants global administrative privileges. No explicit schema provided, but implicitly a simple document with `uid`.",
-          "params": [
-            {
-              "name": "adminId",
-              "description": "The unique identifier of the user with admin role."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/live_sessions/{liveSessionId}",
+        "path": "/live_sessions/{sessionId}",
         "definition": {
           "entityName": "LiveSession",
           "schema": {
             "$ref": "#/backend/entities/LiveSession"
           },
-          "description": "Stores details about scheduled live training sessions. Includes 'instructorId' for authorization independence, allowing direct checks against `request.auth.uid`.",
+          "description": "Stores details about scheduled live training sessions.",
           "params": [
-            {
-              "name": "liveSessionId",
-              "description": "The unique identifier for the live session."
-            }
+            { "name": "sessionId", "description": "The session ID" }
           ]
         }
       },
       {
-        "path": "/competitions/{competitionId}",
+        "path": "/live_sessions/{sessionId}/messages/{messageId}",
         "definition": {
-          "entityName": "Competition",
+          "entityName": "LiveSessionMessage",
           "schema": {
-            "$ref": "#/backend/entities/Competition"
+            "$ref": "#/backend/entities/LiveSessionMessage"
           },
-          "description": "Stores details about scheduled competitive events. Includes 'adminId' for authorization independence, allowing direct checks against `request.auth.uid`.",
+          "description": "Real-time chat messages for a live session.",
           "params": [
-            {
-              "name": "competitionId",
-              "description": "The unique identifier for the competition."
-            }
+            { "name": "sessionId", "description": "The session ID" },
+            { "name": "messageId", "description": "The message ID" }
           ]
         }
       },
       {
-        "path": "/student_live_session_enrollments/{enrollmentId}",
+        "path": "/live_sessions/{sessionId}/signaling/{callId}",
         "definition": {
-          "entityName": "StudentLiveSessionEnrollment",
-          "schema": {
-            "$ref": "#/backend/entities/StudentLiveSessionEnrollment"
-          },
-          "description": "Tracks student enrollments in live sessions. Includes denormalized 'liveSessionInstructorId' (from LiveSession) for authorization independence, enabling instructors to manage enrollments for their sessions without `get()` calls.",
+          "description": "WebRTC signaling documents (offers, answers, candidates).",
           "params": [
-            {
-              "name": "enrollmentId",
-              "description": "The unique identifier for the student's enrollment in a live session."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/competition_submissions/{submissionId}",
-        "definition": {
-          "entityName": "CompetitionSubmission",
-          "schema": {
-            "$ref": "#/backend/entities/CompetitionSubmission"
-          },
-          "description": "Stores student submissions for competitions. Includes denormalized 'competitionAdminId' (from Competition) for authorization independence, enabling competition admins to view/grade submissions without `get()` calls.",
-          "params": [
-            {
-              "name": "submissionId",
-              "description": "The unique identifier for a competition submission."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/leaderboard_entries/{leaderboardEntryId}",
-        "definition": {
-          "entityName": "LeaderboardEntry",
-          "schema": {
-            "$ref": "#/backend/entities/LeaderboardEntry"
-          },
-          "description": "Stores student leaderboard entries for completed competitions. Includes denormalized 'competitionAdminId' (from Competition) for authorization independence, enabling competition admins to manage entries without `get()` calls.",
-          "params": [
-            {
-              "name": "leaderboardEntryId",
-              "description": "The unique identifier for a leaderboard entry."
-            }
+            { "name": "sessionId", "description": "The session ID" },
+            { "name": "callId", "description": "The signaling call ID" }
           ]
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to adhere to the core principles of Authorization Independence, Structural Segregation, and consistent Access Modeling, prioritizing secure, scalable, and debuggable security rules. \n\n**Authorization Independence via Denormalization:**\n*   `LiveSession` and `Competition` documents natively contain their respective `instructorId` and `adminId`. This allows for direct authorization checks (e.g., `request.auth.uid == resource.data.instructorId`) without requiring `get()` calls to parent documents, thus ensuring atomic operations and simplifying rules.\n*   For `StudentLiveSessionEnrollment`, `CompetitionSubmission`, and `LeaderboardEntry`, which are dependent on `LiveSession` or `Competition` for specific instructor/admin access, the relevant IDs (`liveSessionInstructorId` and `competitionAdminId` respectively) are explicitly denormalized into each document. This critical step ensures that security rules for these collections can evaluate permissions (e.g., if an instructor can modify an enrollment for their session) solely based on the data within the document itself, completely avoiding `get()` operations. This makes rules simpler, more performant, and less prone to transaction/batching issues.\n\n**QAPs (Queries as Authorization Primitives):**\n*   **Structural Segregation** is heavily utilized. Top-level collections like `/live_sessions` and `/competitions` allow all authenticated users (students) to perform `list` operations to view available or upcoming events. Rules on these collections will filter for write access based on `instructorId`, `adminId`, or a global `admin` role.\n*   For user-specific data, such as `StudentLiveSessionEnrollment` and `CompetitionSubmission`, placing them in top-level collections (`/student_live_session_enrollments`, `/competition_submissions`) and including `studentId` and denormalized `liveSessionInstructorId`/`competitionAdminId` in each document enables efficient and secure `list` queries. Students can query for `studentId == request.auth.uid`, while instructors/admins can query for `liveSessionInstructorId == request.auth.uid` or `competitionAdminId == request.auth.uid`. This fulfills the QAP principle by allowing client-side queries to naturally align with server-side security filtering without exposing unauthorized data.\n*   `LeaderboardEntry` is also a top-level collection, enabling public listing for a given `competitionId` (once the competition is completed) and allowing students to query their own entries by `studentId`. Denormalized `competitionAdminId` allows competition admins to manage entries.\n\n**Global Roles (DBAC):**\n*   The `/roles_admin/{uid}` collection serves as a database-backed access control mechanism. The mere existence of a document at this path for a user's UID grants them global admin privileges, simplifying rule logic to an `exists()` check.\n\n**Access Modeling:**\n*   Private user-owned data is primarily housed under subcollections of `/users/{userId}` where applicable (e.g., for a user's general profile data). However, for entities like enrollments and submissions that need to be queried from multiple perspectives (student, instructor, admin), top-level collections with denormalized IDs are used to support QAPs and Authorization Independence more effectively. This balances the 'Path-Based ownership' preference with the 'Authorization Independence' mandate for shared/collaborative data.\n\nThis design effectively minimizes security rule complexity by embedding authorization context directly within documents and segregating data based on its access posture, leading to a secure, performant, and maintainable Firestore solution."
+    ]
   }
 }
